@@ -22,3 +22,7 @@ Mesma esteira, com a variável `M=-gerente` (usa `scenes-gerente.js`, `timeline-
 - `M=-gerente node tts.js`, `node mkdata.js`, `M=-gerente node render.js`, `M=-gerente node mix.js`, e o `ffmpeg` do passo 7 com `frames-gerente` e `narracao-gerente.m4a`, gravando `videos/tutorial-gerente.mp4`.
 - `M=-gerente node allstills.js` gera uma imagem por trecho para conferir enquadramento e destaques antes de renderizar.
 - Os vídeos ficam visíveis a todos os perfis (módulo Manuais): **nunca mostre dados reais de resultados ou financeiro nas telas.**
+
+## Tutorial do marketing
+
+Mesma esteira com `M=-marketing` (`scenes-marketing.js`, `shots_m.js` → `shotsm/` e `boxes_m.json`). O vídeo só aparece para marketing e administrador (`visibleTo` em `mkdata.js`). Depois de gerar qualquer tutorial novo, rode `node mkdata.js` para atualizar `sistema/manuais-data.js`.

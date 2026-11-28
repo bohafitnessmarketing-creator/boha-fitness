@@ -89,12 +89,12 @@ function camFor(sc,shot,focus){
 }
 // ---- montagem da linha do tempo
 async function init(){
-  const MS=new URLSearchParams(location.search).get('m')||'';TL=await (await fetch('timeline'+MS+'.json')).json();BOX=await (await fetch('boxes.json')).json();try{Object.assign(BOX,await (await fetch('boxes_g.json')).json())}catch(e){}
+  const MS=new URLSearchParams(location.search).get('m')||'';TL=await (await fetch('timeline'+MS+'.json')).json();BOX=await (await fetch('boxes.json')).json();try{Object.assign(BOX,await (await fetch('boxes_g.json')).json())}catch(e){}try{Object.assign(BOX,await (await fetch('boxes_m.json')).json())}catch(e){}
   SC=JSON.parse(JSON.stringify(window.SCENES));
   const shotNames=new Set();
   SC.scenes.forEach(sc=>{sc.shots=[];sc.beats.forEach(b=>{if(b.shot){shotNames.add(b.shot);if(!sc.shots.includes(b.shot))sc.shots.push(b.shot)}[b.swap,b.swap2].forEach(w=>{if(w){shotNames.add(w.to);if(!sc.shots.includes(w.to))sc.shots.push(w.to)}})})});
   const cam=$('cam');
-  for(const n of shotNames){const im=new Image();im.src=(n.startsWith('g-')?'shotsg/':'shots/')+n+'.png';im.dataset.n=n;cam.insertBefore(im,$('ov'));IMG[n]=im;await im.decode();HT[n]=im.naturalHeight/2}
+  for(const n of shotNames){const im=new Image();im.src=(n.startsWith('g-')?'shotsg/':n.startsWith('m-')?'shotsm/':'shots/')+n+'.png';im.dataset.n=n;cam.insertBefore(im,$('ov'));IMG[n]=im;await im.decode();HT[n]=im.naturalHeight/2}
   $('steps').innerHTML=SC.scenes.map(()=>'<i></i>').join('');
   // por cena: eventos
   SC.scenes.forEach((sc,si)=>{

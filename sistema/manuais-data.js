@@ -169,5 +169,89 @@ window.MANUAIS=[
     "text": "Acompanhe a rotina e a central, mantenha a escala e a equipe em dia, e use compras e marketing quando precisar. Em caso de dúvida, fale com o administrador."
    }
   ]
+ },
+ {
+  "id": "sistema-marketing",
+  "title": "Sistema Boha · Tutorial do marketing",
+  "desc": "Como o marketing atende os pedidos das unidades e mantém o conteúdo: Solicitações, Acervo, Mural do mês, Calendário editorial, Instagram, Mapas mentais, pesquisas e equipe.",
+  "audience": "Marketing",
+  "roles": [
+   "marketing"
+  ],
+  "visibleTo": [
+   "marketing",
+   "admin"
+  ],
+  "src": "../videos/tutorial-marketing.mp4",
+  "poster": "../videos/tutorial-marketing.jpg",
+  "duration": 451,
+  "chapters": [
+   {
+    "t": 0,
+    "title": "Boas-vindas",
+    "short": "O que você vai ver neste tutorial",
+    "text": "Este tutorial mostra como o marketing atende os pedidos das unidades, mantém o acervo e acompanha o conteúdo e os números pelo sistema da Boha."
+   },
+   {
+    "t": 19,
+    "title": "Como entrar e visão geral",
+    "short": "Acesso, tela inicial, avisos e A fazer",
+    "text": "O acesso é pelo site da Boha, no menu Mais, em Área da equipe, com o e-mail e a senha liberados pelo administrador. A tela inicial mostra as áreas do marketing, cada uma com um resumo ao vivo. O sininho traz os avisos e, em A fazer, entram os pedidos atribuídos a você, já como tarefa."
+   },
+   {
+    "t": 58,
+    "title": "Solicitações ao marketing",
+    "short": "O quadro de pedidos das unidades, do início à entrega",
+    "text": "Em Solicitações ao marketing você vê tudo o que as unidades pediram, em um quadro de quatro colunas: novas, em andamento, aguardando o solicitante e concluídas. Pedidos novos vão para o responsável padrão, que já recebe a tarefa no A fazer. Abra um pedido para mudar a situação, escolher o responsável e conversar com a unidade. Marque É a entrega quando o arquivo final estiver pronto."
+   },
+   {
+    "t": 140,
+    "title": "Acervo de marketing",
+    "short": "Subir, publicar e avisar as unidades",
+    "text": "No Acervo de marketing você guarda artes, vídeos e impressos prontos, por mês, e gerentes e recepção baixam direto dali. Em Novo material informe título, mês, unidade e tipo, a campanha, a legenda sugerida e os arquivos. Ao publicar, avise gerentes e recepção no sino, ou salve como rascunho para terminar depois."
+   },
+   {
+    "t": 190,
+    "title": "Mural do mês",
+    "short": "O quadro de avisos digital da rede",
+    "text": "O Mural do mês é o quadro de avisos da rede em versão digital, com uma folha para cada porta-folha. Para anexar a foto de uma folha, arraste a imagem ou toque na folha. Em cada folha dá para escrever uma nota do que falta produzir. As setas mudam de mês."
+   },
+   {
+    "t": 223,
+    "title": "Calendário editorial",
+    "short": "Pautas por data, canal e responsável, com ideias",
+    "text": "No Calendário editorial você organiza as pautas por data, canal e responsável. Clique em Nova pauta, ou no mais de um dia. Feriados e datas especiais já aparecem marcados. No painel Ideias você guarda links e ideias soltas e transforma em pauta depois. Embaixo ficam as próximas pautas, com a situação: ideia, agendado ou publicado."
+   },
+   {
+    "t": 267,
+    "title": "Crescimento do Instagram",
+    "short": "Registro semanal, gráficos e alertas",
+    "text": "Em Crescimento do Instagram você registra, uma vez por semana, os números de cada conta. Os cartões mostram seguidores, alcance, engajamento e visitas, comparando com o mês anterior, e o gráfico mostra a evolução. Dá para comparar as unidades pelo crescimento em porcentagem. Quando uma unidade passa de sete dias sem registro, o sistema avisa."
+   },
+   {
+    "t": 311,
+    "title": "Mapas mentais",
+    "short": "Planejamento em equipe, com modelos e histórico",
+    "text": "Em Mapas mentais você planeja campanhas, pautas e estratégias, e todo o marketing edita os mesmos mapas. Em Novo mapa comece do zero ou use um modelo pronto de campanha, funil, SWOT ou 5W2H. O sistema guarda o histórico de versões, e o que for apagado fica 30 dias na lixeira. Dá para importar, fazer backup e exportar."
+   },
+   {
+    "t": 349,
+    "title": "Pesquisas e equipe",
+    "short": "NPS, qualidade dos professores, clima e funcionários",
+    "text": "Em Pesquisa de NPS você acompanha o quanto os alunos recomendam a Boha, com nota, distribuição e comentários, e registra respostas anônimas. Em Qualidade dos professores, o marketing registra a pesquisa do mês e acompanha a nota de cada professor e o funcionário do mês. A Pesquisa de Clima mostra a satisfação da equipe. O Termômetro das gravações mostra a última postagem de cada modalidade de aulas coletivas. No Banco de funcionários ficam o cadastro e as fotos da equipe."
+   },
+   {
+    "t": 412,
+    "title": "Manuais",
+    "short": "Os três manuais ficam aqui",
+    "text": "No módulo Manuais você vê todos os tutoriais: o do marketing, o do gerente e o da recepção. Quando o sistema ganhar algo novo, um novo manual aparece ali."
+   },
+   {
+    "t": 429,
+    "title": "Resumo",
+    "short": "A rotina do marketing em cinco passos",
+    "text": "Atenda os pedidos no quadro, mantenha o Acervo e o Mural em dia, planeje no Calendário e nos Mapas, registre o Instagram toda semana e acompanhe as pesquisas."
+   }
+  ]
  }
 ];
