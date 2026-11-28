@@ -1,0 +1,15 @@
+# Tutorial em vídeo do sistema (recepção)
+
+Gera o vídeo `videos/tutorial-recepcao.mp4` (motion design + narração) **por código**, usando as telas reais do sistema com dados fictícios. Quando o sistema mudar, basta rodar de novo.
+
+Passo a passo (a partir desta pasta):
+
+1. Servir o site e a pasta do vídeo: `python3 -m http.server 8811` na raiz do repositório e `python3 -m http.server 8812` nesta pasta.
+2. `node shots.js` tira as telas (Playwright) e grava as posições dos botões em `boxes.json`. Os dados de exemplo ficam em `fixtures/`.
+3. Edite `scenes.js` (roteiro: o que é falado, onde dar zoom, qual botão destacar, onde clica o cursor).
+4. `node tts.js` gera a voz de cada trecho (OpenAI TTS, voz `coral`) e a linha do tempo `timeline.json`. Precisa de `OPENAI_API_KEY` no ambiente.
+5. `node mkdata.js` atualiza `sistema/manuais-data.js` (capítulos mostrados no módulo Manuais).
+6. `node render.js` renderiza os quadros (30 fps) em `frames/`; `node mix.js` monta a trilha de voz.
+7. `ffmpeg -framerate 30 -i frames/%06d.jpg -i narracao.m4a -c:v libx264 -preset slow -crf 28 -pix_fmt yuv420p -movflags +faststart -c:a copy -shortest ../../videos/tutorial-recepcao.mp4`
+
+Para criar **outro manual**: copie `scenes.js`, ajuste o roteiro e acrescente um item em `sistema/manuais-data.js` (`window.MANUAIS`).

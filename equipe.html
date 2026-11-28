@@ -534,9 +534,9 @@ const MODULES=[
   features:['Acompanhe NPS e distribuição de notas','Compare Casa Branca, Santa Tereza e Macedônia','Leia comentários sem armazenar nome ou contato']},
  {key:'clima',status:'live',src:'sistema/pesquisa-clima.html',icon:'quality',tag:'Equipe',title:'Pesquisa de Clima',visual:'quality',
   desc:'Acompanhe a pesquisa interna de clima por unidade e função.',features:['Consulte satisfação e respostas por pergunta']},
- {key:'manuais',status:'soon',icon:'book',tag:'Equipe',title:'Manuais',visual:'manual',
-  desc:'Orientações e materiais de trabalho para a recepção. Em preparação.',
-  features:['Manuais organizados por assunto','Consulta rápida no dia a dia','Conteúdo em preparação']},
+ {key:'manuais',status:'live',src:'sistema/manuais.html',icon:'book',tag:'Equipe',title:'Manuais',visual:'manual',
+  desc:'Vídeos e orientações de como usar cada área do sistema e do dia a dia.',
+  features:['Tutorial em vídeo do sistema para a recepção','Capítulos para pular direto ao assunto','Novos manuais entram aqui conforme o sistema cresce']},
  {key:'acessos',status:'live',adminOnly:true,icon:'key',tag:'Administração',title:'Gestão de acessos',visual:'access',
   desc:'Libere, ajuste ou remova o acesso de cada pessoa da equipe — só administradores veem esta área.',
   features:['Liberar acesso com nome, e-mail e perfil','Convite pronto pra mandar no WhatsApp','Trocar perfil ou remover acesso na hora']}
@@ -629,7 +629,7 @@ function tick(){
 }
 
 const VISUALS={
- manual(){return '<div class="vz-head"><span>Manuais da equipe</span><b>em breve</b></div><p style="margin:15px 0;color:var(--muted);font-size:13px">A recepção encontrará aqui os materiais e orientações do dia a dia.</p>'},
+ manual(){return '<div class="vz-head"><span>Manuais da equipe</span><b>vídeo</b></div><p style="margin:15px 0;color:var(--muted);font-size:13px">Tutorial do sistema Boha em vídeo, com capítulos por área.</p>'},
  quality(){return '<div class="vz-head"><span>Opinião dos alunos</span><b>3 unidades</b></div>'+['Casa Branca','Santa Tereza','Macedônia'].map((name,i)=>`<div class="mrow" style="animation-delay:${i*70}ms"><div><b>${name}</b><span>Respostas por professor</span></div><span class="st c">Ver avaliação →</span></div>`).join('')},
  access(){
   const a=stats.access;
@@ -883,6 +883,7 @@ function metaText(m){
  if(m.key==='escalas'){const k=stats.esc;if(!k)return 'Abrir módulo';return k.working?`${k.working} ${k.working===1?'pessoa escalada':'pessoas escaladas'} hoje`:'Ninguém escalado hoje'}
  if(m.key==='central'){const k=stats.cen;if(!k)return 'Abrir módulo';return k.open?`${k.open} em aberto`+(k.today?` · ${k.today} hoje`:''):(k.total?'Tudo resolvido':'Nenhum registro ainda')}
  if(m.key==='rotina'){const k=stats.rot;if(!k)return 'Abrir módulo';if(!k.tot)return 'Sem checklist cadastrado para hoje';if(k.mode==='self')return `${k.done} de ${k.tot} tarefas feitas hoje`;return k.people?`${k.people} recepcionista${k.people===1?'':'s'} · média ${Math.round(k.pct||0)}% hoje`:'Nenhuma recepcionista com acesso'}
+ if(m.key==='manuais')return 'Tutorial do sistema em vídeo';
  if(m.key==='mapas'){const k=stats.map;if(!k)return 'Abrir módulo';if(!k.total)return 'Nenhum mapa ainda';return `${k.total} mapa${k.total===1?'':'s'}`+(k.last?` · editado ${k.last}`:'')}
  if(m.key==='talentos'){const k=stats.tal;if(!k)return 'Abrir módulo';if(k.novos)return `${k.novos} candidato${k.novos===1?'':'s'} novo${k.novos===1?'':'s'}`;return k.total?`${k.total} no banco`:'Nenhum candidato ainda'}
  if(m.key==='acervo'){const k=stats.acv;if(!k)return 'Abrir módulo';if(k.newWeek)return `${k.newWeek} novo${k.newWeek===1?'':'s'} esta semana`;if(k.team&&k.drafts)return `${k.drafts} rascunho${k.drafts===1?'':'s'}`;return k.month?`${k.month} em ${k.monthName}`:'Nada neste mês ainda'}
@@ -916,7 +917,7 @@ async function loadStats(){
   if(!error&&Array.isArray(data)){accData=data;stats.access=accessSummary(data);refreshMeta('acessos')}
  }catch{}
 }
-const VERSION='20261231a';
+const VERSION='20261231b';
 function setFrame(o={}){const f=el('dashboard');if(o.html){f.removeAttribute('src');f.srcdoc=o.html}else{f.removeAttribute('srcdoc');f.src=o.src||'about:blank'}}
 const localISO=d=>d.toLocaleDateString('sv-SE');
 let openTasks=[],firing=new Set(),remTimer=null,swReg=null;

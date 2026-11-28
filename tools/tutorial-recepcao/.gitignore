@@ -1,0 +1,10 @@
+audio/
+frames/
+shots/
+*.mp3
+*.m4a
+still_*.jpg
+st_*.jpg
+render.log
+progress.txt
+mix.filter
