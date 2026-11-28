@@ -36,11 +36,11 @@ html,body{margin:0;background:#000;overflow:hidden}
 #card h1{position:absolute;left:0;right:0;top:300px;margin:0;text-align:center;font-size:92px;line-height:1}
 #card h1 b{color:var(--y);font-weight:400}
 #card .sub{position:absolute;left:0;right:0;top:405px;text-align:center;font-size:24px;color:#bdbdbd;font-weight:600}
-#chips{position:absolute;left:150px;right:150px;top:470px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+#chips{position:absolute;left:110px;right:110px;top:470px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 #chips span{background:#161616;border:1px solid #333;border-radius:999px;padding:10px 20px;font-size:21px;font-weight:700;opacity:0}
 #chips span i{font-style:normal;color:var(--y);margin-right:8px;font-family:Anton;font-size:22px}
 #sum{position:absolute;left:270px;top:250px;display:grid;gap:16px}
-#sum div{display:flex;align-items:center;gap:20px;font-size:38px;font-weight:700;opacity:0}
+#sum div{display:flex;align-items:center;gap:20px;font-size:34px;font-weight:700;opacity:0}
 #sum b{width:50px;height:50px;border-radius:50%;background:var(--y);color:#111;display:grid;place-items:center;font-size:30px;line-height:1}
 #bye{position:absolute;left:0;right:0;top:300px;text-align:center;font-size:120px;opacity:0;color:var(--y)}
 </style></head><body>
@@ -53,7 +53,7 @@ html,body{margin:0;background:#000;overflow:hidden}
  <div id="wipe"><span class="n anton" id="wn"></span><span class="t anton"><small id="wsm">CAPÍTULO</small><span id="wt"></span></span></div>
  <div id="prog"></div>
 </div>
-<script src="scenes.js"></script>
+<script>document.write('<script src="scenes'+(new URLSearchParams(location.search).get('m')||'')+'.js"><\/script>')</script>
 <script>
 'use strict';
 const WINW=1200,WINH=524,VW=1280,VH=WINH/(WINW/VW); // área visível em px css da captura
@@ -89,12 +89,12 @@ function camFor(sc,shot,focus){
 }
 // ---- montagem da linha do tempo
 async function init(){
-  TL=await (await fetch('timeline.json')).json();BOX=await (await fetch('boxes.json')).json();
+  const MS=new URLSearchParams(location.search).get('m')||'';TL=await (await fetch('timeline'+MS+'.json')).json();BOX=await (await fetch('boxes.json')).json();try{Object.assign(BOX,await (await fetch('boxes_g.json')).json())}catch(e){}
   SC=JSON.parse(JSON.stringify(window.SCENES));
   const shotNames=new Set();
   SC.scenes.forEach(sc=>{sc.shots=[];sc.beats.forEach(b=>{if(b.shot){shotNames.add(b.shot);if(!sc.shots.includes(b.shot))sc.shots.push(b.shot)}[b.swap,b.swap2].forEach(w=>{if(w){shotNames.add(w.to);if(!sc.shots.includes(w.to))sc.shots.push(w.to)}})})});
   const cam=$('cam');
-  for(const n of shotNames){const im=new Image();im.src='shots/'+n+'.png';im.dataset.n=n;cam.insertBefore(im,$('ov'));IMG[n]=im;await im.decode();HT[n]=im.naturalHeight/2}
+  for(const n of shotNames){const im=new Image();im.src=(n.startsWith('g-')?'shotsg/':'shots/')+n+'.png';im.dataset.n=n;cam.insertBefore(im,$('ov'));IMG[n]=im;await im.decode();HT[n]=im.naturalHeight/2}
   $('steps').innerHTML=SC.scenes.map(()=>'<i></i>').join('');
   // por cena: eventos
   SC.scenes.forEach((sc,si)=>{
@@ -227,22 +227,23 @@ function cardScene(sc,tl,lt,t){
   const logo=document.querySelector('#card .logo'),ti=$('ctitle'),sub=$('csub'),chips=$('chips'),sum=$('sum'),bye=$('bye');
   if(sc.kind==='intro'){
     const u=bo(lt/.9);logo.style.opacity=clamp(lt/.4);logo.style.transform=`scale(${.6+.4*u})`;logo.style.top='36px';logo.style.width='340px';logo.style.marginLeft='-170px';
-    ti.innerHTML='Tutorial do <b>sistema</b><br><b style="color:#fff">da recepção</b>';ti.style.top='188px';ti.style.fontSize='82px';ti.style.opacity=clamp((lt-.5)/.5);ti.style.transform=`translateY(${(1-eo((lt-.5)/.6))*30}px)`;
-    sub.textContent='Como usar cada área, no dia a dia da recepção';sub.style.opacity=clamp((lt-1)/.5);sub.style.top='378px';
+    ti.innerHTML=sc.cardTitle||'Tutorial do <b>sistema</b><br><b style="color:#fff">da recepção</b>';ti.style.top='188px';ti.style.fontSize='82px';ti.style.opacity=clamp((lt-.5)/.5);ti.style.transform=`translateY(${(1-eo((lt-.5)/.6))*30}px)`;
+    sub.textContent=sc.cardSub||'Como usar cada área, no dia a dia da recepção';sub.style.opacity=clamp((lt-1)/.5);sub.style.top='378px';
     const b2=sc.beats[1]?TL.scenes[SC.scenes.indexOf(sc)].beats[1]:null;
     chips.style.top='448px';
-    const names=['Rotina da recepção','Central Recepção','Criação de artes','Acervo de marketing','Solicitações ao marketing','Manuais'];
+    const names=sc.chips||['Rotina da recepção','Central Recepção','Criação de artes','Acervo de marketing','Solicitações ao marketing','Manuais'];
     if(!chips.children.length)chips.innerHTML=names.map((n,i)=>`<span><i>${i+1}</i>${n}</span>`).join('');
-    [...chips.children].forEach((e,i)=>{const s0=b2?b2.start+.4+i*(b2.dur*.8/6):1e9;const k=bo((t-s0)/.45);e.style.opacity=clamp((t-s0)/.2);e.style.transform=`translateY(${(1-clamp(k))*18}px) scale(${.9+.1*clamp(k)})`});
+    [...chips.children].forEach((e,i)=>{const s0=b2?b2.start+.3+i*(b2.dur*.85/names.length):1e9;const k=bo((t-s0)/.45);e.style.opacity=clamp((t-s0)/.2);e.style.transform=`translateY(${(1-clamp(k))*18}px) scale(${.9+.1*clamp(k)})`});
     sum.style.display='none';bye.style.opacity=0;
   }else{
     const b1=TL.scenes[SC.scenes.indexOf(sc)].beats[0],b2=TL.scenes[SC.scenes.indexOf(sc)].beats[1];
     logo.style.opacity=clamp(lt/.4);logo.style.transform=`scale(${.7+.3*bo(lt/.8)}) translateY(0)`;logo.style.top='40px';logo.style.width='300px';logo.style.marginLeft='-150px';
     ti.innerHTML='';sub.textContent='';chips.style.display='none';sum.style.display='grid';
-    const items=['Faça a sua rotina','Registre na Central','Crie artes','Procure no Acervo','Peça ao marketing'];
+    $('bye').innerHTML=sc.bye||'Bom<br>trabalho!';
+    const items=sc.items||['Faça a sua rotina','Registre na Central','Crie artes','Procure no Acervo','Peça ao marketing'];
     if(!sum.children.length)sum.innerHTML=items.map(n=>`<div><b>✓</b>${n}</div>`).join('');
-    sum.style.top='190px';sum.style.left='120px';
-    [...sum.children].forEach((e,i)=>{const s0=b1.start+.2+i*(b1.dur*.8/5);const k=clamp((t-s0)/.4);e.style.opacity=k;e.style.transform=`translateX(${(1-eo(k))*-40}px)`;e.firstChild.style.transform=`scale(${bo((t-s0-.1)/.4)})`});
+    sum.style.top=(items.length>5?'175px':'190px');sum.style.left='90px';sum.style.gap=items.length>5?'12px':'16px';
+    [...sum.children].forEach((e,i)=>{const s0=b1.start+.2+i*(b1.dur*.8/items.length);const k=clamp((t-s0)/.4);e.style.opacity=k;e.style.transform=`translateX(${(1-eo(k))*-40}px)`;e.firstChild.style.transform=`scale(${bo((t-s0-.1)/.4)})`});
     const bk=clamp((t-(b2.start+.2))/.5);bye.style.opacity=bk;bye.style.transform=`scale(${.8+.2*bo((t-b2.start-.2)/.6)})`;bye.style.top='250px';bye.style.left='700px';bye.style.right='0';bye.style.fontSize='104px';bye.style.lineHeight='1.05';
     sum.style.opacity=1;
   }
