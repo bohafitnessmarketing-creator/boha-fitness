@@ -49,7 +49,7 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;paddin
 @media (max-width:640px){.page{padding:18px 14px 70px}.man{grid-template-columns:1fr}.man .go{display:none}}
 </style></head><body>
 <div class="page" id="page"></div>
-<script src="manuais-data.js?v=20261231c"></script>
+<script src="manuais-data.js?v=20261231d"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -57,7 +57,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let CTX=null;try{CTX=(window.parent!==window&&window.parent.bohaCtx)||window.bohaCtx||null}catch{CTX=null}
 const MYROLE=String(CTX?.profile?.role||'');
 // os manuais do seu perfil aparecem primeiro
-const LIST=[...(window.MANUAIS||[])].sort((a,b)=>((b.roles||[]).includes(MYROLE)?1:0)-((a.roles||[]).includes(MYROLE)?1:0));
+// quem pode ver cada manual (visibleTo); sem perfil conhecido, mostra só o da recepção
+const CAN=m=>MYROLE?(m.visibleTo||[]).includes(MYROLE):(m.visibleTo||[]).includes('recepcao');
+const LIST=[...(window.MANUAIS||[])].filter(CAN).sort((a,b)=>((b.roles||[]).includes(MYROLE)?1:0)-((a.roles||[]).includes(MYROLE)?1:0));
 const MINE=m=>(m.roles||[]).includes(MYROLE);
 const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let CUR=null;

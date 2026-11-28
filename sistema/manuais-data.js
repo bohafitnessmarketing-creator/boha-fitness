@@ -8,6 +8,15 @@ window.MANUAIS=[
   "roles": [
    "recepcao"
   ],
+  "visibleTo": [
+   "recepcao",
+   "editor",
+   "viewer",
+   "gerente",
+   "dono",
+   "marketing",
+   "admin"
+  ],
   "src": "../videos/tutorial-recepcao.mp4",
   "poster": "../videos/tutorial-recepcao.jpg",
   "duration": 325,
@@ -76,6 +85,12 @@ window.MANUAIS=[
   "roles": [
    "gerente",
    "dono"
+  ],
+  "visibleTo": [
+   "gerente",
+   "dono",
+   "marketing",
+   "admin"
   ],
   "src": "../videos/tutorial-gerente.mp4",
   "poster": "../videos/tutorial-gerente.jpg",
