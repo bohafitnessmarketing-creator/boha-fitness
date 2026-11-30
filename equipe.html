@@ -353,7 +353,10 @@ html.curating .cur-tog{display:inline-flex}
 .cur-tog::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--y,#fff000)}
 .card.sec .cur-tog{color:#9b9b9b}.card.sec .cur-tog::before{background:#555}
 html.curating .card{cursor:pointer;outline:1px dashed rgba(255,240,0,.4);outline-offset:-1px}html.curating .card.sec{opacity:.5}
-html.curating .ord-tools{display:none}
+html.curating .ord-tools{display:flex}html.curating .stbadge,html.curating .card-arrow{display:none}
+html.curating .card{cursor:grab}html.curating .card.dragging{opacity:.35;cursor:grabbing}
+html.curating .card.drop-before{box-shadow:-5px 0 0 var(--y)}html.curating .card.drop-after{box-shadow:5px 0 0 var(--y)}
+html.curating .cur-tog{right:18px;top:auto;bottom:18px}
 </style><script src="tour-steps.js?v=20261231o"></script><script src="tour.js?v=20261231o"></script>
 </head>
 <body>
@@ -377,7 +380,7 @@ html.curating .ord-tools{display:none}
   </div>
   <div class="role-switch" id="roleSwitch" role="group" aria-label="Ver o sistema como outro perfil" hidden></div>
   <div class="row-head"><span>Áreas do sistema<em class="tf-hint">digite a inicial para encontrar</em></span><span class="rh-right"><button type="button" class="ord-btn" id="curBtn" aria-pressed="false" hidden></button><button type="button" class="ord-btn" id="ordBtn" aria-pressed="false"></button><button type="button" class="dens-btn" id="densBtn"></button><span id="liveCount"></span></span></div>
-  <div class="ord-bar" id="curBar" hidden><span id="curMsg"></span><button type="button" class="ghost sm" id="curReset">Voltar ao padrão do sistema</button><button type="button" class="ghost sm" id="curCancel">Cancelar</button><button type="button" class="btn-y" id="curSave">Salvar como padrão</button></div>
+  <div class="ord-bar" id="curBar" hidden><span id="curMsg"></span><button type="button" class="ghost sm" id="curReset">Voltar ao padrão do sistema</button><button type="button" class="ghost sm" id="curCancel">Cancelar</button><button type="button" class="btn-y" id="curSave">Salvar áreas e ordem como padrão</button></div>
   <div class="ord-bar" id="ordBar" hidden><span id="ordMsg">Arraste os cards para onde quiser, ou use as setas ‹ › de cada um. A ordem fica salva para você.</span><button type="button" class="ghost sm" id="ordReset">Restaurar ordem padrão</button><button type="button" class="btn-y" id="ordDone">Concluir</button></div>
   <div class="hub-grid">
    <div class="modules" id="modules"></div>
@@ -613,16 +616,23 @@ function saveOrder(){
 const ROLE_ORDER={recepcao:['rotina','central','acervo','manuais','artes','solicitacoes','adm']};
 function orderedModules(){
  const base=visibleModules().sort((a,b)=>a.key==='checklist'?-1:b.key==='checklist'?1:0);
- if(!orderPref.length){
+ // ordem pessoal só vale na visão do próprio usuário; ao editar/ver outro perfil vale a ordem padrão daquele perfil
+ const pref=(previewRole||curating)?[]:orderPref;
+ const saved=roleOrder[effectiveRole()];
+ if(!pref.length&&Array.isArray(saved)&&saved.length){
+  const ix=k=>{const i=saved.indexOf(k);return i<0?1e6:i};
+  return base.map((m,i)=>[m,i]).sort((a,b)=>ix(a[0].key)-ix(b[0].key)||a[1]-b[1]).map(x=>x[0]);
+ }
+ if(!pref.length){
   const ro=ROLE_ORDER[effectiveRole()];if(!ro)return base;
   const ix=k=>{const i=ro.indexOf(k);return i<0?1e6:i};
   return base.map((m,i)=>[m,i]).sort((a,b)=>(a[0].key==='checklist'?-1:b[0].key==='checklist'?1:0)||ix(a[0].key)-ix(b[0].key)||a[1]-b[1]).map(x=>x[0]);
  }
- const idx=k=>{const i=orderPref.indexOf(k);return i<0?1e6:i};
+ const idx=k=>{const i=pref.indexOf(k);return i<0?1e6:i};
  return base.map((m,i)=>[m,i]).sort((a,b)=>idx(a[0].key)-idx(b[0].key)||a[1]-b[1]).map(x=>x[0]);
 }
 function syncOrderNumbers(){[...el('modules').querySelectorAll('.card')].forEach((c,i)=>{const n=c.querySelector('.ord-n');if(n)n.textContent=i+1})}
-function commitOrder(){orderPref=[...el('modules').querySelectorAll('.card')].map(c=>c.dataset.key);syncOrderNumbers();saveOrder()}
+function commitOrder(){if(curating){syncOrderNumbers();return}orderPref=[...el('modules').querySelectorAll('.card')].map(c=>c.dataset.key);syncOrderNumbers();saveOrder()}
 function setReorder(on){
  if(primaryOf()){document.querySelectorAll('#modules .card.sec').forEach(c=>c.classList.toggle('sec-off',!on&&!showMore&&!curating))}
  document.documentElement.classList.toggle('reordering',on);
@@ -648,7 +658,7 @@ el('modules').addEventListener('click',e=>{
 },true);
 {let drag=null;const clear=()=>document.querySelectorAll('#modules .drop-before,#modules .drop-after').forEach(c=>c.classList.remove('drop-before','drop-after'));
  const wrap=el('modules');
- wrap.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.card');if(!c||!isReordering()){return}drag=c;c.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',c.dataset.key)}catch{}});
+ wrap.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.card');if(!c||!(isReordering()||curating)){return}drag=c;c.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',c.dataset.key)}catch{}});
  wrap.addEventListener('dragover',e=>{if(!drag)return;const c=e.target.closest('.card');if(!c||c===drag){clear();return}e.preventDefault();e.dataTransfer.dropEffect='move';const r=c.getBoundingClientRect(),after=e.clientX>r.left+r.width/2;clear();c.classList.add(after?'drop-after':'drop-before')});
  wrap.addEventListener('drop',e=>{if(!drag)return;const c=e.target.closest('.card');if(!c||c===drag){clear();return}e.preventDefault();const r=c.getBoundingClientRect(),after=e.clientX>r.left+r.width/2;wrap.insertBefore(drag,after?c.nextSibling:c);clear();commitOrder()});
  wrap.addEventListener('dragend',()=>{if(drag)drag.classList.remove('dragging');drag=null;clear()});
@@ -898,7 +908,7 @@ function renderRoleSwitch(){
 // Perfis que não estão aqui veem tudo, como antes.
 const PRIMARY={marketing:['solicitacoes','checklist','acervo','instagram','calendario'],gerente:['checklist','rotina','central','escalas','solicitacoes','adm','reunioes']};
 let showMore=false;
-let roleHidden={},curating=false,curDraft=new Set(),curRole=null;
+let roleOrder={},roleHidden={},curating=false,curDraft=new Set(),curRole=null;
 // áreas escondidas do perfil: o que o administrador salvou; sem isso, o padrão do sistema (PRIMARY); senão, nada escondido
 function hiddenKeys(){
  if(curating)return curDraft;
@@ -909,7 +919,7 @@ function hiddenKeys(){
 }
 const primaryOf=()=>{const h=hiddenKeys();return h.size||curating?{includes:k=>!h.has(k)}:null};
 async function loadRoleHidden(){
- try{const {data,error}=await client.from('boha_role_hidden').select('role,hidden');if(error||!Array.isArray(data))return;roleHidden={};data.forEach(r=>{roleHidden[r.role]=r.hidden||[]});if(profile&&!el('hub').hidden&&!curating)renderModules()}catch{}
+ try{const {data,error}=await client.from('boha_role_hidden').select('role,hidden,ord');if(error||!Array.isArray(data))return;roleHidden={};roleOrder={};data.forEach(r=>{roleHidden[r.role]=r.hidden||[];if(Array.isArray(r.ord)&&r.ord.length)roleOrder[r.role]=r.ord});if(profile&&!el('hub').hidden&&!curating)renderModules()}catch{}
 }
 function setMore(on){
  showMore=!!on;const prim=primaryOf();
@@ -925,7 +935,7 @@ function toggleCur(k){
  const c=document.querySelector(`#modules .card[data-key="${k}"]`);if(c){c.classList.toggle('sec',curDraft.has(k));const t=c.querySelector('.cur-tog');if(t)t.textContent=curDraft.has(k)?'Escondida':'À vista'}
  const left=visibleModules().filter(m=>!curDraft.has(m.key)).length;el('curMsg').innerHTML=curMsgText(left);el('curSave').disabled=left<1;
 }
-const curMsgText=left=>`Editando o perfil <b>${esc(ROLE_LABEL[curRole]||curRole)}</b>: clique nos cartões para marcar <b>À vista</b> ou <b>Escondida</b>. ${left} à vista.`;
+const curMsgText=left=>`Editando o perfil <b>${esc(ROLE_LABEL[curRole]||curRole)}</b>: clique no cartão para marcar <b>À vista</b> ou <b>Escondida</b> · <b>clique, segure e arraste</b> para mudar a ordem (ou use as setas ‹ ›). ${left} à vista.`;
 function setCurate(on){
  if(on&&isReordering())setReorder(false);
  curating=!!on;curRole=effectiveRole();curDraft=on?new Set(hiddenKeys().size?[...hiddenKeys()]:[]):new Set();
@@ -936,26 +946,27 @@ function setCurate(on){
 }
 async function saveCur(reset){
  const role=curRole,btn=el(reset?'curReset':'curSave');btn.disabled=true;
+ const order=[...document.querySelectorAll('#modules .card')].map(c=>c.dataset.key);
  try{
-  const {error}=await client.rpc('boha_role_hidden_save',{p_role:role,p_hidden:reset?null:[...curDraft]});
+  const {error}=await client.rpc('boha_role_hidden_save',{p_role:role,p_hidden:reset?null:[...curDraft],p_order:reset?null:order});
   if(error){toast(error.message||'Não foi possível salvar.');return}
-  if(reset)delete roleHidden[role];else roleHidden[role]=[...curDraft];
+  if(reset){delete roleHidden[role];delete roleOrder[role]}else{roleHidden[role]=[...curDraft];roleOrder[role]=order}
   curating=false;document.documentElement.classList.remove('curating');el('curBar').hidden=true;el('curBtn').setAttribute('aria-pressed','false');showMore=false;renderModules();
-  toast(reset?'Voltou ao padrão do sistema para '+(ROLE_LABEL[role]||role)+'.':'Salvo: vale para todos do perfil '+(ROLE_LABEL[role]||role)+'.');
+  toast(reset?'Voltou ao padrão do sistema para '+(ROLE_LABEL[role]||role)+'.':'Salvo (áreas e ordem): vale para todos do perfil '+(ROLE_LABEL[role]||role)+'.');
  }catch{toast('Falha de conexão. Tente de novo.')}finally{btn.disabled=false}
 }
 function renderModules(){
  if(curating&&curRole!==effectiveRole()){curating=false;document.documentElement.classList.remove('curating');el('curBar').hidden=true}
  renderRoleSwitch();renderUnitPick();
  const wrap=el('modules');wrap.innerHTML='';
- const _o=orderedModules(),_p=primaryOf(),_list=_p?[..._o.filter(m=>_p.includes(m.key)),..._o.filter(m=>!_p.includes(m.key))]:_o;
+ const _o=orderedModules(),_p=primaryOf(),_pp=curating?null:_p,_list=_pp?[..._o.filter(m=>_pp.includes(m.key)),..._o.filter(m=>!_pp.includes(m.key))]:_o;
  let _barDone=false;
  _list.forEach((m,i)=>{
-  if(_p&&!_barDone&&!_p.includes(m.key)){_barDone=true;const w=document.createElement('div');w.className='more-wrap';w.innerHTML='<button type="button" class="more-btn" id="moreBtn" aria-expanded="false"></button>';w.firstChild.addEventListener('click',()=>setMore(!showMore));wrap.appendChild(w)}
+  if(_pp&&!_barDone&&!_pp.includes(m.key)){_barDone=true;const w=document.createElement('div');w.className='more-wrap';w.innerHTML='<button type="button" class="more-btn" id="moreBtn" aria-expanded="false"></button>';w.firstChild.addEventListener('click',()=>setMore(!showMore));wrap.appendChild(w)}
   const live=m.status==='live';
   const b=document.createElement('div');
   b.setAttribute('role','button');b.tabIndex=0;b.setAttribute('aria-label',`${m.title} — ${live?'disponível':'em breve'}`);
-  const prim=primaryOf();b.className='card'+(live?'':' soon')+(m.wide?' wide':'')+(prim&&!prim.includes(m.key)?' sec':'');b.dataset.key=m.key;b.style.animationDelay=(140+i*80)+'ms';
+  const prim=primaryOf();b.className='card'+(live?'':' soon')+(m.wide?' wide':'')+(prim&&!prim.includes(m.key)?' sec':'');b.dataset.key=m.key;if(curating)b.draggable=true;b.style.animationDelay=(140+i*80)+'ms';
   b.innerHTML=`<div class="card-top"><span class="card-icon">${ICONS[m.icon]}</span><span class="ord-tools"><b class="ord-n" aria-hidden="true"></b><button type="button" class="ord-mv" data-mv="-1" aria-label="Mover ${esc(m.title)} para antes">‹</button><button type="button" class="ord-mv" data-mv="1" aria-label="Mover ${esc(m.title)} para depois">›</button></span><span class="stbadge ${live?'':'soon'}" aria-hidden="true"><i class="sd"></i><span class="stt">${live?'Disponível':'Em breve'}</span></span></div>
    <div><span class="card-tag">${m.tag}</span><h2 class="display">${m.title}</h2></div>
    <p>${m.desc}</p>
