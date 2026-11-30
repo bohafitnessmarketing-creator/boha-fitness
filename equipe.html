@@ -345,7 +345,7 @@ html.mtile .pv-empty h3{font-size:20px}
 .more-wrap{grid-column:1/-1;display:flex;justify-content:center;padding:6px 0 2px}
 .more-btn{display:inline-flex;gap:10px;align-items:center;border:1px solid var(--line2,#333);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;color:var(--text,#f2f2f2);background:transparent;cursor:pointer;transition:border-color .2s,color .2s}
 .more-btn:hover{border-color:var(--y,#fff000);color:var(--y,#fff000)}.more-btn b{background:#242424;border-radius:99px;padding:1px 10px;font-size:13px;color:#ddd}
-</style><script src="tour-steps.js?v=20261231m"></script><script src="tour.js?v=20261231m"></script>
+</style><script src="tour-steps.js?v=20261231n"></script><script src="tour.js?v=20261231n"></script>
 </head>
 <body>
 <main id="login" class="login"><img class="logo-img" src="assets/logo-boha.png" alt="Boha Fitness"><p>Área interna da equipe</p><form id="form"><div id="nameWrap" hidden><label for="fullName">Seu nome</label><input id="fullName" type="text" autocomplete="name" maxlength="60" placeholder="Como você quer ser chamado(a)"></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" minlength="10" required><button class="primary" id="enter" type="submit">Entrar</button><button id="register" type="button">Criar meu primeiro acesso</button><button id="backToLogin" type="button" class="linkish" hidden>Já tenho acesso — entrar</button></form><p id="message" role="status" aria-live="polite"></p><p class="hint">O acesso depende da autorização da gestão. No primeiro acesso, confirme o e-mail recebido.</p></main>
@@ -599,9 +599,15 @@ function saveOrder(){
  clearTimeout(ordTimer);
  ordTimer=setTimeout(async()=>{try{await client.from('boha_user_prefs').upsert({email:String(profile.email).toLowerCase(),module_order:orderPref,updated_at:new Date().toISOString()})}catch{}},500);
 }
+// Ordem padrão de cada perfil (vale até a pessoa organizar do jeito dela).
+const ROLE_ORDER={recepcao:['rotina','central','acervo','manuais','artes','solicitacoes','adm']};
 function orderedModules(){
  const base=visibleModules().sort((a,b)=>a.key==='checklist'?-1:b.key==='checklist'?1:0);
- if(!orderPref.length)return base;
+ if(!orderPref.length){
+  const ro=ROLE_ORDER[effectiveRole()];if(!ro)return base;
+  const ix=k=>{const i=ro.indexOf(k);return i<0?1e6:i};
+  return base.map((m,i)=>[m,i]).sort((a,b)=>(a[0].key==='checklist'?-1:b[0].key==='checklist'?1:0)||ix(a[0].key)-ix(b[0].key)||a[1]-b[1]).map(x=>x[0]);
+ }
  const idx=k=>{const i=orderPref.indexOf(k);return i<0?1e6:i};
  return base.map((m,i)=>[m,i]).sort((a,b)=>idx(a[0].key)-idx(b[0].key)||a[1]-b[1]).map(x=>x[0]);
 }
