@@ -623,7 +623,7 @@ function orderedModules(){
  return base.map((m,i)=>[m,i]).sort((a,b)=>idx(a[0].key)-idx(b[0].key)||a[1]-b[1]).map(x=>x[0]);
 }
 function syncOrderNumbers(){[...el('modules').querySelectorAll('.card')].forEach((c,i)=>{const n=c.querySelector('.ord-n');if(n)n.textContent=i+1})}
-function commitOrder(){if(curating){syncOrderNumbers();return}orderPref=[...el('modules').querySelectorAll('.card')].map(c=>c.dataset.key);syncOrderNumbers();saveOrder()}
+function commitOrder(){if(curating||previewRole){syncOrderNumbers();return}orderPref=[...el('modules').querySelectorAll('.card')].map(c=>c.dataset.key);syncOrderNumbers();saveOrder()}
 function setReorder(on){
  if(primaryOf()){document.querySelectorAll('#modules .card.sec').forEach(c=>c.classList.toggle('sec-off',!on&&!showMore&&!curating))}
  document.documentElement.classList.toggle('reordering',on);
@@ -633,7 +633,8 @@ function setReorder(on){
  if(on){hidePop();activeKey=null;document.querySelectorAll('.card.is-active').forEach(c=>c.classList.remove('is-active'));el('preview').innerHTML=emptyPreview();syncOrderNumbers()}
 }
 el('ordBtn').innerHTML=ORD_ICON;{const b=el('ordBtn');b.setAttribute('aria-label','Organizar módulos');b.title='Organizar módulos'}
-el('ordBtn').onclick=()=>{if(curating)setCurate(false);setReorder(!isReordering())};
+// administrador vendo outro perfil: organizar = editar o padrão daquele perfil (nunca a ordem pessoal dele)
+el('ordBtn').onclick=()=>{if(previewRole&&profile?.role==='admin'){if(isReordering())setReorder(false);setCurate(!curating);return}if(curating)setCurate(false);setReorder(!isReordering())};
 el('curBtn').innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';el('curBtn').title='Definir quais áreas ficam à vista (só administrador)';el('curBtn').setAttribute('aria-label','Definir quais áreas ficam à vista');
 el('curBtn').onclick=()=>setCurate(!curating);
 el('curCancel').onclick=()=>{setCurate(false);toast('Nada foi alterado.')};
@@ -1021,8 +1022,9 @@ function pendingOf(key){
   case 'instagram':{const k=stats.insta;return k?{n:k.late.length,t:'Falta registrar: '+k.late.join(', ')}:null}
   case 'reunioes':{const k=stats.reu;return k&&k.hot?{n:1,t:'Reunião '+k.when}:null}
   case 'adm':case 'solicitacoes':{const k=stats[key==='adm'?'adm':'sol'];if(!k)return null;
+   // só quem atende (equipe de marketing / equipe do ADM) recebe o aviso; quem só pede não é sinalizado
    if(k.team||k.staff)return{n:n(k.novas)+n(k.late),t:[k.novas?k.novas+' nova'+(k.novas===1?'':'s'):'',k.late?k.late+' atrasada'+(k.late===1?'':'s'):''].filter(Boolean).join(' · ')};
-   return{n:n(k.unread),t:n(k.unread)+' resposta(s) nova(s)'}}
+   return null}
  }
  return null;
 }
