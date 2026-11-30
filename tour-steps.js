@@ -143,10 +143,11 @@ mural:{version:1,steps:[
  {sel:'.month',title:'O calendário',text:'Feriados e datas especiais já aparecem marcados. Clique num dia para ver ou criar pautas.',pos:'top'}
 ]},
 
-instagram:{version:2,steps:[
+instagram:{version:3,steps:[
  {sel:'.hd, h1',title:'Crescimento do Instagram',text:'Toda sexta-feira, 4 números de cada conta: visualizações, interações, atividade do perfil e seguidores.'},
  {sel:'.wk',title:'Situação da semana',text:'Verde: em dia, com a data do próximo registro. Amarelo: hoje é sexta. Vermelho: passou da semana e não foi preenchido.',pos:'bottom'},
- {sel:T('button','Registrar sexta'),title:'Registrar sexta',text:'No Instagram, abra Painel profissional → Insights → Últimos 7 dias e copie os 4 números.',pos:'bottom'},
+ {sel:'#how',title:'Passo a passo',text:'Pelo computador: Instagram da unidade → Painel profissional → nas 4 seções, selecione Últimos 7 dias e copie os números.',pos:'bottom'},
+ {sel:T('button','Registrar sexta'),title:'Registrar sexta',text:'Digite aqui os 4 números copiados do Instagram.',pos:'bottom'},
  {sel:'.kpis',title:'Os números',text:'Cada cartão compara com o mês anterior.',pos:'bottom'},
  {sel:'.chartbox',title:'O gráfico',text:'A evolução semana a semana. Dá para trocar o indicador, o mês e o ano.',pos:'top'}
 ]},

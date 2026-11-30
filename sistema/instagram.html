@@ -35,6 +35,14 @@ button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
 .arrow{width:38px;height:38px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-size:17px;transition:border-color .2s,color .2s}
 .arrow:hover{border-color:var(--y);color:var(--y)}
 .late{margin-top:16px;padding:11px 14px;border:1px solid rgba(255,240,0,.35);background:rgba(255,240,0,.06);border-radius:12px;font-size:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.how{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0}
+.how summary{cursor:pointer;list-style:none;padding:13px 16px;font-weight:800;font-size:14.5px;display:flex;align-items:center;gap:10px}
+.how summary::-webkit-details-marker{display:none}
+.how summary::after{content:'▾';margin-left:auto;color:var(--muted);transition:transform .2s}
+.how[open] summary::after{transform:rotate(180deg)}
+.how ol{margin:0;padding:0 16px 14px 42px;display:grid;gap:7px;font-size:14px;color:#dcdcdc}
+.how ol b{color:var(--text)}
+.how .warn{margin:0 16px 14px;padding:10px 12px;border:1px solid rgba(255,240,0,.4);background:rgba(255,240,0,.07);border-radius:10px;font-size:13.5px}
 .wk{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:16px}
 .wk>div{display:flex;gap:12px;align-items:center;border:1px solid var(--line2);background:var(--panel);border-radius:14px;padding:12px 14px}
 .wk>div i{width:12px;height:12px;border-radius:50%;flex:none;background:var(--good)}
@@ -104,12 +112,12 @@ dialog::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(3px)}
 <div class="page" id="page"><div class="state">Carregando…</div></div>
 <dialog id="dlg" aria-labelledby="dlgTitle"><form class="fm" id="form" novalidate>
  <h2 class="display" id="dlgTitle">Registrar sexta</h2>
- <p class="help">No Instagram da unidade: <b>Painel profissional</b> → <b>Insights</b> → <b>Últimos 7 dias</b>. Copie os 4 números abaixo, do jeito que aparecem lá.</p>
+ <p class="help">Pelo computador: Instagram da unidade → <b>Painel profissional</b> → nas 4 seções, selecione <b>Últimos 7 dias</b> e copie os números.</p>
  <div class="row"><label>Unidade<select class="inp" id="f_unit"></select></label><label>Data da medição<input class="inp" type="date" id="f_date" required><small id="f_slot"></small></label></div>
  <div class="row">
-  <label>Visualizações<small>Insights → Visualizações</small><input class="inp" id="f_views" inputmode="numeric" autocomplete="off" required></label>
-  <label>Interações<small>Insights → Interações</small><input class="inp" id="f_interactions" inputmode="numeric" autocomplete="off" required></label>
-  <label>Atividade do perfil<small>Insights → Perfil</small><input class="inp" id="f_profile_visits" inputmode="numeric" autocomplete="off" required></label>
+  <label>Visualizações<small>Seção Visualizações · últimos 7 dias</small><input class="inp" id="f_views" inputmode="numeric" autocomplete="off" required></label>
+  <label>Interações<small>Seção Interações · últimos 7 dias</small><input class="inp" id="f_interactions" inputmode="numeric" autocomplete="off" required></label>
+  <label>Atividade do perfil<small>Seção Perfil · últimos 7 dias</small><input class="inp" id="f_profile_visits" inputmode="numeric" autocomplete="off" required></label>
   <label>Seguidores<small id="f_hint">Total de seguidores do perfil</small><input class="inp" id="f_followers" inputmode="numeric" autocomplete="off" required></label>
   <label class="full">Observação<small>Opcional. Ex.: sorteio, post que viralizou, anúncio pago</small><input class="inp" id="f_note" maxlength="200" autocomplete="off"></label>
  </div>
@@ -234,6 +242,17 @@ function head(){
  return `<header class="hd"><div><p class="eyebrow">Conteúdo · Instagram</p><h1 class="display">Crescimento do Instagram</h1><p class="sub">Toda sexta-feira, registre 4 números de cada unidade: visualizações, interações, atividade do perfil e seguidores.</p></div><button class="btn-y" data-new>+ Registrar sexta</button></header>
  <div class="bar"><div class="seg" role="group" aria-label="Unidade">${tabs}</div>${S.unit!=='all'?`<div class="seg" role="group" aria-label="Período"><button data-view="month" aria-pressed="${S.view==='month'}">Mês</button><button data-view="year" aria-pressed="${S.view==='year'}">Ano</button></div>`:''}${nav}</div>`;
 }
+function howTo(){
+ let open=true;try{open=localStorage.getItem('boha_ig_how')!=='0'}catch{}
+ return `<details class="how" id="how"${open?' open':''}><summary>📋 Passo a passo: como pegar os 4 números</summary><ol>
+  <li>Entre no <b>Instagram pelo computador</b> (instagram.com), na conta da unidade.</li>
+  <li>Abra o <b>Painel profissional</b>.</li>
+  <li>Em cada uma das 4 seções (<b>Visualizações</b>, <b>Interações</b>, <b>Perfil</b> e <b>Seguidores</b>), selecione <b>Últimos 7 dias</b> antes de olhar o número.</li>
+  <li>Copie os 4 números: <b>Visualizações</b>, <b>Interações</b>, <b>Atividade do perfil</b> e <b>Total de seguidores</b>.</li>
+  <li>Volte aqui, clique em <b>+ Registrar sexta</b>, escolha a unidade e digite os números.</li></ol>
+  <p class="warn"><b>Atenção:</b> sempre <b>Últimos 7 dias</b>. Se o filtro estiver em outro período, o número não compara com as outras semanas.</p></details>`;
+}
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='how'){try{localStorage.setItem('boha_ig_how',e.target.open?'1':'0')}catch{}}},true);
 function lateBanner(){
  const units=Object.entries(UN).filter(([k])=>!(CTX&&CTX.profile&&CTX.profile.unit)||k===CTX.profile.unit);
  return `<section class="wk" aria-label="Registro da semana">`+units.map(([k,v])=>{
@@ -299,7 +318,7 @@ function compareView(){
 function render(){
  charts=[];
  const body=S.unit==='all'?compareView():S.view==='month'?monthView():yearView();
- $('page').innerHTML=head()+lateBanner()+body;
+ $('page').innerHTML=head()+lateBanner()+howTo()+body;
  paintCharts();
 }
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(paintCharts,120)});
@@ -367,5 +386,5 @@ window.bohaReload=()=>{if(!$('dlg').open)load().catch(()=>{})};
  if(CTX.profile&&CTX.profile.unit)S.unit=CTX.profile.unit;
  try{await load()}catch{$('page').innerHTML='<div class="state">Não foi possível carregar os dados. Atualize a página.</div>'}
 })();
-</script><script src="../tour-steps.js?v=20261231q"></script><script src="../tour.js?v=20261231q"></script>
+</script><script src="../tour-steps.js?v=20261231r"></script><script src="../tour.js?v=20261231r"></script>
 </body></html>
