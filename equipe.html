@@ -348,7 +348,7 @@ html.curating .ord-tools{display:flex}html.curating .card-arrow{display:none}
 html.curating .card{cursor:grab}html.curating .card.dragging{opacity:.35;cursor:grabbing}
 html.curating .card.drop-before{box-shadow:-5px 0 0 var(--y)}html.curating .card.drop-after{box-shadow:5px 0 0 var(--y)}
 html.curating .cur-tog{right:18px;top:auto;bottom:18px}
-</style><script src="tour-steps.js?v=20261231o"></script><script src="tour.js?v=20261231o"></script>
+</style><script src="tour-steps.js?v=20261231p"></script><script src="tour.js?v=20261231p"></script>
 </head>
 <body>
 <main id="login" class="login"><img class="logo-img" src="assets/logo-boha.png" alt="Boha Fitness"><p>Área interna da equipe</p><form id="form"><div id="nameWrap" hidden><label for="fullName">Seu nome</label><input id="fullName" type="text" autocomplete="name" maxlength="60" placeholder="Como você quer ser chamado(a)"></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" minlength="10" required><button class="primary" id="enter" type="submit">Entrar</button><button id="register" type="button">Criar meu primeiro acesso</button><button id="backToLogin" type="button" class="linkish" hidden>Já tenho acesso — entrar</button></form><p id="message" role="status" aria-live="polite"></p><p class="hint">O acesso depende da autorização da gestão. No primeiro acesso, confirme o e-mail recebido.</p></main>
@@ -370,7 +370,7 @@ html.curating .cur-tog{right:18px;top:auto;bottom:18px}
    <p class="today"><span class="dot"></span><span id="today"></span></p>
   </div>
   <div class="role-switch" id="roleSwitch" role="group" aria-label="Ver o sistema como outro perfil" hidden></div>
-  <div class="row-head"><span>Áreas do sistema<em class="tf-hint">digite a inicial para encontrar</em></span><span class="rh-right"><button type="button" class="ord-btn" id="curBtn" aria-pressed="false" hidden></button><button type="button" class="ord-btn" id="ordBtn" aria-pressed="false"></button><button type="button" class="dens-btn" id="densBtn"></button><span id="liveCount"></span></span></div>
+  <div class="row-head"><span>Áreas do sistema<em class="tf-hint">digite a inicial para encontrar</em></span><span class="rh-right"><button type="button" class="ord-btn" id="curBtn" aria-pressed="false" hidden></button><button type="button" class="ord-btn" id="ordBtn" aria-pressed="false" hidden></button><button type="button" class="dens-btn" id="densBtn"></button><span id="liveCount"></span></span></div>
   <div class="ord-bar" id="curBar" hidden><span id="curMsg"></span><button type="button" class="ghost sm" id="curReset">Voltar ao padrão do sistema</button><button type="button" class="ghost sm" id="curCancel">Cancelar</button><button type="button" class="btn-y" id="curSave">Salvar áreas e ordem como padrão</button></div>
   <div class="ord-bar" id="ordBar" hidden><span id="ordMsg">Arraste os cards para onde quiser, ou use as setas ‹ › de cada um. A ordem fica salva para você.</span><button type="button" class="ghost sm" id="ordReset">Restaurar ordem padrão</button><button type="button" class="btn-y" id="ordDone">Concluir</button></div>
   <div class="hub-grid">
@@ -608,7 +608,8 @@ const ROLE_ORDER={recepcao:['rotina','central','acervo','manuais','artes','solic
 function orderedModules(){
  const base=visibleModules().sort((a,b)=>a.key==='checklist'?-1:b.key==='checklist'?1:0);
  // ordem pessoal só vale na visão do próprio usuário; ao editar/ver outro perfil vale a ordem padrão daquele perfil
- const pref=(previewRole||curating)?[]:orderPref;
+ // a ordem é a que o administrador definiu para o perfil; ninguém mais muda por conta própria
+ const pref=[];
  const saved=roleOrder[effectiveRole()];
  if(!pref.length&&Array.isArray(saved)&&saved.length){
   const ix=k=>{const i=saved.indexOf(k);return i<0?1e6:i};
@@ -635,7 +636,7 @@ function setReorder(on){
 el('ordBtn').innerHTML=ORD_ICON;{const b=el('ordBtn');b.setAttribute('aria-label','Organizar módulos');b.title='Organizar módulos'}
 // administrador vendo outro perfil: organizar = editar o padrão daquele perfil (nunca a ordem pessoal dele)
 el('ordBtn').onclick=()=>{if(previewRole&&profile?.role==='admin'){if(isReordering())setReorder(false);setCurate(!curating);return}if(curating)setCurate(false);setReorder(!isReordering())};
-el('curBtn').innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';el('curBtn').title='Definir quais áreas ficam à vista (só administrador)';el('curBtn').setAttribute('aria-label','Definir quais áreas ficam à vista');
+el('curBtn').innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';el('curBtn').title='Definir áreas à vista e ordem de cada perfil (só administrador)';el('curBtn').setAttribute('aria-label','Definir quais áreas ficam à vista');
 el('curBtn').onclick=()=>setCurate(!curating);
 el('curCancel').onclick=()=>{setCurate(false);toast('Nada foi alterado.')};
 el('curSave').onclick=()=>saveCur(false);

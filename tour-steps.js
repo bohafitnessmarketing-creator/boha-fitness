@@ -33,7 +33,6 @@ function hubSteps(role){
  st.push({sel:c('checklist'),title:'A fazer',text:'Sua lista pessoal de tarefas, com aviso na hora marcada. Só você vê a sua.',pos:'bottom'});
  st.push({sel:'#hub [data-bell]',title:'Avisos',text:'O sininho avisa quando chega algo para você: um pedido, uma resposta ou um material novo.',pos:'bottom'});
  st.push({sel:'#hub .user',title:'Seu perfil',text:'Aqui aparecem o seu nome e o seu perfil de acesso. O botão Sair fica ao lado.',pos:'bottom'});
- st.push({sel:'#ordBtn',title:'Do seu jeito',text:'Quer outra ordem? Toque aqui para reorganizar os cartões. A ordem fica salva para você.',pos:'bottom'});
  st.push({sel:'#preview',title:'Prévia',text:'Passe o mouse sobre um cartão para ver aqui o que tem dentro dele.',pos:'left',desktopOnly:true});
  var first=(HL[role]||[['manuais']])[0];
  st.push({sel:c(first[0]),title:'Agora é com você!',text:'Clique em '+(first[1]||'uma área')+' para abrir. Na primeira vez em cada área aparece um tutorial como este. Para rever, use o botão ? no topo.',wait:'click',hint:'Clique no cartão destacado.',last:'Começar',pos:'bottom'});
