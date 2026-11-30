@@ -17,7 +17,7 @@ var UP=function(sel,n){return function(){var e=document.querySelector(sel);while
 /* ---------- tela inicial ---------- */
 var HL={
  recepcao:[['rotina','Rotina da recepção','O seu checklist do dia, da abertura ao fechamento. Marque cada tarefa na hora, e o gerente acompanha.'],['central','Central Recepção','O recado entre os turnos: ID do aluno, plano e o que foi feito, para o próximo turno continuar de onde você parou.'],['solicitacoes','Solicitações ao marketing','Precisa de uma arte, vídeo, flyer ou cartaz? Peça por aqui e acompanhe a resposta.'],['artes','Criação de artes','Crie a arte do seu post com a identidade da Boha, em segundos.'],['manuais','Manuais','Vídeos que ensinam a usar o sistema. Comece pelo da recepção.']],
- gerente:[['rotina','Rotina','O painel ao vivo do checklist de cada recepcionista da sua unidade.'],['escalas','Escalas','Quem trabalha em cada turno, a escala da semana e do mês, com exportação para Excel.'],['funcionarios','Banco de funcionários','O cadastro oficial da equipe: função, foto e unidade.'],['solicitacoes','Solicitações ao marketing','Peça material ao marketing e acompanhe a resposta.'],['manuais','Manuais','Vídeos que ensinam cada área do sistema.']],
+ gerente:[['rotina','Rotina','O painel ao vivo do checklist de cada recepcionista da sua unidade.'],['escalas','Escalas','Quem trabalha em cada turno, a escala da semana e do mês, com exportação para Excel.'],['funcionarios','Banco de funcionários','O cadastro oficial da equipe: função, foto e unidade.'],['solicitacoes','Solicitações ao marketing','Peça material ao marketing e acompanhe a resposta.'],['adm','Solicitações ao ADM','Fale com o Financeiro, o ADM ou o RH marcando o assunto.'],['reunioes','Reuniões','O calendário de reuniões do mês, com pauta e aviso no sino.'],['manuais','Manuais','Vídeos que ensinam cada área do sistema.']],
  marketing:[['solicitacoes','Solicitações ao marketing','O quadro com os pedidos das unidades. Os novos já chegam para o responsável padrão.'],['acervo','Acervo de marketing','Suba as artes e vídeos prontos de cada mês. As unidades baixam direto daqui.'],['mural','Mural do mês','O quadro de avisos da rede em versão digital.'],['instagram','Crescimento do Instagram','Registre os números da semana de cada conta.'],['manuais','Manuais','Vídeos que ensinam cada área do sistema.']],
  dono:[['resultados','Resultados','Clientes, vendas e financeiro, comparando com o mesmo mês do ano passado.'],['compras','Compras & Manutenção','O que cada unidade precisa comprar ou consertar.'],['hierarquia','Hierarquia','O organograma da equipe.'],['manuais','Manuais','Vídeos que ensinam cada área do sistema.']],
  admin:[['acessos','Gestão de acessos','Libere, ajuste ou remova o acesso de cada pessoa. Só administradores veem esta área.'],['rotina','Rotina','O painel do checklist de cada unidade.'],['solicitacoes','Solicitações ao marketing','O quadro de pedidos das unidades.'],['manuais','Manuais','Os vídeos de todos os perfis.']]
@@ -173,6 +173,32 @@ mapas:{version:1,steps:[
  {sel:'.hd, h1',title:'Pesquisa de NPS',text:'O quanto os alunos recomendam a Boha, por unidade.'},
  {sel:'#unitFilter',title:'Filtros',text:'Veja todas as unidades ou uma só, e escolha o período.',pos:'bottom'},
  {sel:T('button','Registrar resposta'),title:'Registrar resposta',text:'Lance as respostas anônimas, sem nome nem contato.',pos:'bottom'}
+]},
+
+adm:{version:1,steps:[
+ {sel:'.hd',title:'Solicitações ao ADM',text:'Fale com o Financeiro, o ADM ou o RH. Você marca o assunto, descreve o pedido e acompanha a resposta por aqui.'},
+ {sel:'.tabs',title:'Uma aba para cada assunto',text:'O painel separa os pedidos em Financeiro, ADM e RH. Clique na aba para ver só aquele assunto.',pos:'bottom'},
+ {sel:'.kpis',title:'Os números',text:'O resumo dos pedidos: o que está em aberto e o que já foi concluído. Quem atende vê também as atrasadas e as urgentes, e os números seguem a aba escolhida.',pos:'bottom'},
+ {sel:'.board',title:'O quadro',text:'Os pedidos andam por quatro colunas: novas, em andamento, aguardando solicitante e concluídas. Quem é editor arrasta o cartão ou abre o pedido para responder.',pos:'top'},
+ {sel:'.mygrid',title:'Seus pedidos',text:'Aqui ficam os seus pedidos. Clique em um para ver a conversa e o andamento.',pos:'top'},
+ {sel:'details.eq',title:'Equipe de atendimento',text:'Só o administrador vê esta área: escolha quem atende cada assunto e quem tem acesso de editor (atende) ou de visualizador (só vê).',pos:'top'},
+ {sel:'[data-new]',title:'Vamos ver o formulário',text:'Clique em Nova solicitação para ver como se faz um pedido. Nada é enviado: é só um passeio.',wait:'click',hint:'Clique em Nova solicitação.',pos:'bottom'},
+ {sel:'#n_kinds',title:'Marque o assunto',text:'Financeiro, ADM ou RH. É a etiqueta que leva o pedido para a aba certa.',pos:'bottom',late:true},
+ {sel:'#n_who2',title:'Quem vai atender',text:'Ao marcar o assunto, aparece o nome de quem recebe o pedido. Ela já recebe o aviso e a tarefa no A fazer.',pos:'bottom',late:true},
+ {sel:'#n_title',title:'Título e descrição',text:'Dê um título e descreva o pedido: o que aconteceu, valores, datas e o que precisa ser feito.',pos:'bottom',late:true},
+ {sel:'#n_send',title:'Enviar',text:'Pode anexar imagem, PDF, Excel ou Word. Quando estiver pronto, clique em Enviar solicitação. Agora vamos fechar este formulário.',pos:'top',late:true,last:'Fechar formulário',cleanup:function(){var d=document.getElementById('ndlg');if(d&&d.open)d.close()}}
+]},
+
+reunioes:{version:1,steps:[
+ {sel:'.hd',title:'Reuniões',text:'O calendário de reuniões do mês, com dia, horário, local e pauta.'},
+ {sel:'.next',title:'A próxima reunião',text:'Fica sempre no topo. A etiqueta mostra se é hoje, amanhã ou em quantos dias, e fica laranja quando está chegando.',pos:'bottom'},
+ {sel:'.cal',title:'O mês',text:'Cada reunião aparece no seu dia, com o horário. Use as setas para mudar de mês e Hoje para voltar. Clique no dia para ver a pauta.',pos:'right',desktopOnly:true},
+ {sel:'#daybox',title:'O dia escolhido',text:'Aqui aparecem as reuniões do dia que você clicou, com a pauta resumida.',pos:'left',desktopOnly:true},
+ {sel:'#upbox',title:'Próximas reuniões',text:'A lista das próximas, em ordem. O sino também avisa no dia anterior e no dia da reunião.',pos:'left'},
+ {sel:'[data-new]',title:'Vamos ver o formulário',text:'Clique em Nova reunião para ver como se marca. Nada é salvo: é só um passeio.',wait:'click',hint:'Clique em Nova reunião.',pos:'bottom'},
+ {sel:'#m_title',title:'Título, dia e horário',text:'Escreva o título e escolha a data e o horário de início e de fim.',pos:'bottom',late:true},
+ {sel:'#m_agenda',title:'Pauta',text:'Um assunto por linha. Quem abrir a reunião vê a pauta numerada.',pos:'top',late:true},
+ {sel:'#m_save',title:'Salvar',text:'Ao salvar, administradores, donos e gerentes recebem o aviso. Depois da reunião, volte aqui para marcar como realizada e escrever a ata. Agora vamos fechar este formulário.',pos:'top',late:true,last:'Fechar formulário',cleanup:function(){var d=document.getElementById('mdlg');if(d&&d.open)d.close()}}
 ]},
 
 'avaliacao-professores':{version:1,steps:[

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>BOHA · Reuniões</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0a0a0a;--panel:#141414;--panel2:#1a1a19;--line:#242424;--line2:#333;--text:#f2f2f2;--muted:#9b9b9b;--y:#fff000;--good:#3ddc84;--bad:#ff5a4f;--warn:#ff9f2e;--blue:#6aa9ff;--ease:cubic-bezier(.2,.8,.2,1)}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+[hidden]{display:none!important}
+.display{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.3px}
+.eyebrow{display:flex;align-items:center;gap:10px;margin:0;color:var(--y);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}.eyebrow::before{content:'';width:22px;height:2px;background:var(--y)}
+.btn-y{background:var(--y);color:#111;font-weight:800;border-radius:10px;padding:11px 18px;font-size:14px;white-space:nowrap;text-align:center}.btn-y:disabled{opacity:.55;cursor:wait}
+.btn-g{border:1px solid var(--line2);border-radius:999px;padding:7px 14px;font-size:13px;white-space:nowrap;text-align:center;transition:border-color .2s,color .2s}.btn-g:hover{border-color:var(--y);color:var(--y)}.btn-g.danger:hover{border-color:var(--bad);color:var(--bad)}
+.page{max-width:1400px;margin:0 auto;padding:22px 28px 80px}
+.hd{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;flex-wrap:wrap}.hd h1{font-size:clamp(34px,5vw,58px);line-height:1;margin:12px 0 6px}.hd p.sub{margin:0;color:var(--muted);font-size:14px;max-width:580px}
+.next{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:18px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--y);border-radius:14px;padding:12px 16px;cursor:pointer}.next:hover{border-color:#555;border-left-color:var(--y)}
+.next .big{font-family:Anton,Impact,sans-serif;font-size:26px;line-height:1.05;text-transform:uppercase}.next small{display:block;color:var(--muted);font-size:13px}.next.hot{border-left-color:var(--warn);background:#1b1710}.next.today{border-left-color:var(--bad);background:#1d1311}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;margin-top:16px;align-items:start}
+.cal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.cnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}.cnav h2{flex:1;margin:0;font-size:26px;text-transform:uppercase}.cnav button.arrow{width:36px;height:36px;border:1px solid var(--line2);border-radius:10px;text-align:center;font-size:18px}.cnav button.arrow:hover{border-color:var(--y);color:var(--y)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted);text-align:center;padding:4px 0}
+.day{min-height:104px;background:#111;border:1px solid #1f1f1f;border-radius:10px;padding:5px 5px 4px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0;position:relative}.day:hover{border-color:#555}
+.day.out{opacity:.38}.day.today{border-color:var(--y);background:#15150c}.day.sel{outline:2px solid var(--y);outline-offset:-2px}
+.day .n{font-size:12.5px;font-weight:800;color:#cfcfcf;display:flex;justify-content:space-between;align-items:center}.day.today .n span{background:var(--y);color:#111;border-radius:99px;padding:0 7px}
+.day .add{opacity:0;color:var(--y);font-weight:800;padding:0 4px}.day:hover .add{opacity:1}
+.chipm{display:block;width:100%;font-size:11.5px;line-height:1.25;border-radius:6px;padding:3px 6px;background:#232323;border-left:3px solid var(--c,#6aa9ff);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#eee}.chipm:hover{background:#2d2d2d}
+.chipm.hot{--c:var(--warn)}.chipm.today{--c:var(--bad)}.chipm.done{--c:var(--good);opacity:.7}.chipm.cancel{--c:#777;text-decoration:line-through;opacity:.6}.chipm b{color:var(--y);font-weight:700;margin-right:4px}
+.more{font-size:11px;color:var(--muted);padding:0 4px}
+.side{display:grid;gap:12px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}.box h3{margin:0 0 8px;font-size:22px;text-transform:uppercase}
+.mrow{display:grid;grid-template-columns:48px minmax(0,1fr);gap:10px;align-items:center;padding:9px 8px;border-radius:10px;cursor:pointer;border:1px solid transparent}.mrow:hover{background:var(--panel2);border-color:var(--line2)}
+.dt{background:#1d1d1d;border:1px solid var(--line2);border-radius:10px;text-align:center;padding:4px 0;line-height:1.1}.dt b{display:block;font-family:Anton,Impact,sans-serif;font-size:22px;font-weight:400}.dt span{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.mrow .t{font-weight:700;font-size:14px;overflow-wrap:anywhere}.mrow small{color:var(--muted);font-size:12.5px;display:block}
+.pz{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;border-radius:99px;padding:2px 9px;border:1px solid var(--line2);color:#cfcfcf;white-space:nowrap}.pz.today{background:var(--bad);border-color:var(--bad);color:#111}.pz.tom{background:var(--warn);border-color:var(--warn);color:#111}.pz.soon{border-color:var(--y);color:var(--y)}.pz.late{border-color:var(--bad);color:var(--bad)}.pz.ok{border-color:var(--good);color:var(--good)}
+.empty{padding:20px 10px;text-align:center;color:var(--muted);font-size:13.5px}.state{padding:60px 20px;text-align:center;color:var(--muted)}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.03em;border-radius:5px;padding:2px 6px;color:#111;background:#888}.tag.cb{background:#3987e5}.tag.te{background:#e8793f}.tag.ma{background:#25b583}.tag.rede{background:var(--y)}
+.dayp ul{margin:6px 0 0;padding-left:18px;color:#cfcfcf;font-size:13.5px}
+dialog{border:1px solid #444;border-radius:18px;background:#121212;color:#f4f4f4;padding:0;overflow:auto;max-height:calc(100dvh - 20px);width:min(640px,calc(100% - 20px))}dialog::backdrop{background:rgba(0,0,0,.72);backdrop-filter:blur(3px)}
+.fm{padding:20px 22px 22px}.fm h2{font-size:28px;margin:0 0 4px}.fm .help{margin:0 0 8px;color:var(--muted);font-size:13px}
+.fm label.l{display:grid;gap:5px;margin-top:12px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.fm label.l small{font-size:11.5px;text-transform:none;letter-spacing:0;font-weight:500;color:#7d7d7d}
+.inp{background:#1c1c1c;border:1px solid var(--line2);border-radius:10px;padding:9px 12px;font-size:14px;outline:none;width:100%;text-transform:none;letter-spacing:0;font-weight:500}.inp:focus{border-color:var(--y)}textarea.inp{min-height:110px;resize:vertical;line-height:1.45}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.three{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px}
+.err{color:var(--bad);font-size:13px;margin:10px 0 0;min-height:18px}.foot2{display:flex;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}.foot2 div{display:flex;gap:8px}
+.view h2{font-size:30px;margin:8px 0 6px;line-height:1.05}.view .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:14px;margin:12px 0}.view .kv dt{color:var(--muted)}.view .kv dd{margin:0;overflow-wrap:anywhere}
+.view .pauta{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:6px}.view .pauta ol{margin:0;padding-left:20px}.view .pauta li{margin:3px 0;overflow-wrap:anywhere}
+.view .ata{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:6px;font-size:14px}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:14px}
+.ilink{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:#111;background:var(--y);border-radius:99px;padding:3px 11px;text-decoration:none}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#1b1b1b;border:1px solid rgba(255,240,0,.45);padding:11px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s var(--ease);z-index:60;max-width:calc(100vw - 32px)}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:1000px){.lay{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.page{padding:16px 12px 70px}.day{min-height:54px;padding:3px}.chipm{display:none}.day .dots{display:flex;gap:3px;flex-wrap:wrap}.day .dots i{width:7px;height:7px;border-radius:50%;background:var(--c,#6aa9ff);display:block}.two,.three{grid-template-columns:minmax(0,1fr)}.cnav h2{font-size:21px}.add{display:none}}
+@media (min-width:701px){.day .dots{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+</style></head><body>
+<div class="page" id="page"><div class="state">Carregando…</div></div>
+<dialog id="mdlg" aria-labelledby="mTitle"><form class="fm" id="mform" novalidate>
+ <h2 class="display" id="mTitle">Nova reunião</h2><p class="help" id="mHelp">Marque o dia, o horário e a pauta. O sino avisa quando estiver chegando.</p>
+ <label class="l">Título<input class="inp" id="m_title" maxlength="140" autocomplete="off" placeholder="Ex.: Reunião de gerentes"></label>
+ <div class="three"><label class="l">Data<input class="inp" id="m_date" type="date"></label><label class="l">Início<input class="inp" id="m_start" type="time"></label><label class="l">Fim<input class="inp" id="m_end" type="time"></label></div>
+ <div class="two"><label class="l">Local<input class="inp" id="m_place" maxlength="200" autocomplete="off" placeholder="Sala, unidade ou online"></label><label class="l">Unidade<select class="inp" id="m_unit"></select></label></div>
+ <label class="l">Link da reunião<small>Opcional. Meet, Zoom…</small><input class="inp" id="m_link" type="text" inputmode="url" maxlength="600" autocomplete="off" placeholder="https://"></label>
+ <label class="l">Participantes<small>Opcional. Quem precisa estar.</small><input class="inp" id="m_part" maxlength="500" autocomplete="off" placeholder="Ex.: Gerentes e administração"></label>
+ <label class="l">Pauta<small>Um assunto por linha.</small><textarea class="inp" id="m_agenda" maxlength="4000" placeholder="Metas de dezembro&#10;Escala de feriados&#10;Compras e manutenção"></textarea></label>
+ <div id="m_after"><div class="two"><label class="l">Situação<select class="inp" id="m_status"><option value="agendada">Agendada</option><option value="realizada">Realizada</option><option value="cancelada">Cancelada</option></select></label><span></span></div>
+ <label class="l">Ata e anotações<small>O que ficou decidido, quem faz o quê.</small><textarea class="inp" id="m_notes" maxlength="6000"></textarea></label></div>
+ <p class="err" id="m_err" role="alert"></p>
+ <div class="foot2"><button type="button" class="btn-g danger" id="m_del" hidden>Excluir</button><div style="margin-left:auto"><button type="button" class="btn-g" data-close>Cancelar</button><button type="submit" class="btn-y" id="m_save">Salvar reunião</button></div></div>
+</form></dialog>
+<dialog id="vdlg" aria-label="Reunião"><div class="fm view" id="vbody"></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+let CTX=null;try{CTX=(window.parent!==window&&window.parent.bohaCtx)||window.bohaCtx||null}catch{CTX=null}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ='America/Sao_Paulo',UN={cb:'Casa Branca',te:'Santa Tereza',ma:'Macedônia'},UST={cb:'CB',te:'TRZ',ma:'MCD'};
+const MN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],WD=['dom','seg','ter','qua','qui','sex','sáb'],WDL=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const todayISO=()=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date());
+const addDays=(d,n)=>new Date(new Date(d+'T12:00:00Z').getTime()+n*864e5).toISOString().slice(0,10);
+const diff=(a,b)=>Math.round((new Date(a+'T12:00:00Z')-new Date(b+'T12:00:00Z'))/864e5);
+const dmy=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
+const wdOf=d=>new Date(d+'T12:00:00Z').getUTCDay();
+const hm=t=>t?String(t).slice(0,5):'';
+const safeUrl=u=>{try{const x=new URL(String(u).trim());return x.protocol==='https:'||x.protocol==='http:'?x.href:null}catch{return null}};
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),3200)}
+const ME=()=>String(CTX?.profile?.email||'').toLowerCase(),ROLE=()=>CTX?.profile?.role||'';
+const canWrite=()=>['admin','dono','gerente'].includes(ROLE());
+const canEdit=m=>canWrite()&&(['admin','dono'].includes(ROLE())||String(m.created_by).toLowerCase()===ME());
+let MEET=[],S={y:0,m:0,sel:null},CUR=null,timer=null;
+{const t=todayISO();S.y=+t.slice(0,4);S.m=+t.slice(5,7)-1;S.sel=t}
+
+/* ---------- proximidade ---------- */
+function prox(m){
+ if(m.status==='cancelada')return {cls:'',txt:'Cancelada',lvl:0};
+ if(m.status==='realizada')return {cls:'ok',txt:'Realizada',lvl:0};
+ const d=diff(m.meeting_date,todayISO());
+ if(d<0)return {cls:'late',txt:'Passou · registre a ata',lvl:0};
+ if(d===0)return {cls:'today',txt:'Hoje'+(m.start_time?' · '+hm(m.start_time):''),lvl:3};
+ if(d===1)return {cls:'tom',txt:'Amanhã'+(m.start_time?' · '+hm(m.start_time):''),lvl:2};
+ if(d<=3)return {cls:'soon',txt:'Em '+d+' dias',lvl:1};
+ return {cls:'',txt:'Em '+d+' dias',lvl:0};
+}
+const mcls=m=>m.status==='cancelada'?'cancel':m.status==='realizada'?'done':({3:'today',2:'hot'}[prox(m).lvl]||'');
+const byTime=(a,b)=>(a.meeting_date.localeCompare(b.meeting_date))||String(a.start_time||'99').localeCompare(String(b.start_time||'99'));
+const agendaList=t=>String(t||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
+
+/* ---------- calendário ---------- */
+function cells(){
+ const first=`${S.y}-${String(S.m+1).padStart(2,'0')}-01`,off=(wdOf(first)+6)%7,start=addDays(first,-off),n=Math.ceil((off+new Date(S.y,S.m+1,0).getDate())/7)*7;
+ return Array.from({length:n},(_,i)=>addDays(start,i));
+}
+function dayHTML(d){
+ const t=todayISO(),ms=MEET.filter(m=>m.meeting_date===d).sort(byTime),out=d.slice(0,7)!==`${S.y}-${String(S.m+1).padStart(2,'0')}`;
+ const chips=ms.slice(0,3).map(m=>`<button type="button" class="chipm ${mcls(m)}" data-open="${m.id}" title="${esc(m.title)}">${m.start_time?`<b>${hm(m.start_time)}</b>`:''}${esc(m.title)}</button>`).join('');
+ const dots=ms.slice(0,4).map(m=>`<i class="${mcls(m)}" style="--c:${({today:'var(--bad)',hot:'var(--warn)',done:'var(--good)',cancel:'#777'})[mcls(m)]||'var(--blue)'}"></i>`).join('');
+ return `<div class="day ${out?'out':''} ${d===t?'today':''} ${d===S.sel?'sel':''}" data-day="${d}" role="button" tabindex="0" aria-label="${+d.slice(8)} de ${MN[+d.slice(5,7)-1]}${ms.length?', '+ms.length+' reunião(ões)':''}"><div class="n"><span>${+d.slice(8)}</span>${canWrite()?'<span class="add" data-new-day="'+d+'" title="Nova reunião neste dia">+</span>':''}</div>${chips}${ms.length>3?`<span class="more">+${ms.length-3} mais</span>`:''}<div class="dots">${dots}</div></div>`;
+}
+function nextHTML(){
+ const t=todayISO(),n=MEET.filter(m=>m.status==='agendada'&&m.meeting_date>=t).sort(byTime)[0];
+ if(!n)return `<div class="next" style="cursor:default;border-left-color:#444"><div><div class="big">Nenhuma reunião marcada</div><small>${canWrite()?'Clique em Nova reunião para marcar a próxima.':'Quando uma reunião for marcada, ela aparece aqui.'}</small></div></div>`;
+ const p=prox(n);
+ return `<div class="next ${p.lvl>=3?'today':p.lvl===2?'hot':''}" data-open="${n.id}" role="button" tabindex="0"><div><small>Próxima reunião</small><div class="big">${esc(n.title)}</div><small>${WDL[wdOf(n.meeting_date)]}, ${dmy(n.meeting_date)}${n.start_time?' às '+hm(n.start_time):''}${n.place?' · '+esc(n.place):''}</small></div><span class="pz ${p.cls}" style="margin-left:auto">${esc(p.txt)}</span></div>`;
+}
+function upcomingHTML(){
+ const t=todayISO(),list=MEET.filter(m=>m.status==='agendada'&&m.meeting_date>=t).sort(byTime).slice(0,8);
+ return list.map(m=>{const p=prox(m);return `<div class="mrow" data-open="${m.id}" role="button" tabindex="0"><div class="dt"><b>${+m.meeting_date.slice(8)}</b><span>${WD[wdOf(m.meeting_date)]}</span></div><div><span class="t">${esc(m.title)}</span><small>${m.start_time?hm(m.start_time)+' · ':''}${m.place?esc(m.place)+' · ':''}<span class="pz ${p.cls}">${esc(p.txt)}</span></small></div></div>`}).join('')||'<div class="empty">Nada marcado pela frente.</div>';
+}
+function selHTML(){
+ const d=S.sel,ms=MEET.filter(m=>m.meeting_date===d).sort(byTime);
+ return `<div class="box dayp" id="daybox"><h3>${WDL[wdOf(d)]}, ${d.slice(8)}/${d.slice(5,7)}</h3>${ms.map(m=>{const p=prox(m),ag=agendaList(m.agenda);return `<div class="mrow" data-open="${m.id}" role="button" tabindex="0" style="grid-template-columns:minmax(0,1fr)"><div><span class="t">${m.start_time?hm(m.start_time)+' · ':''}${esc(m.title)}</span><small>${m.place?esc(m.place)+' · ':''}<span class="pz ${p.cls}">${esc(p.txt)}</span></small>${ag.length?`<ul>${ag.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')}${ag.length>3?`<li style="list-style:none;color:var(--muted)">+${ag.length-3} assuntos</li>`:''}</ul>`:''}</div></div>`}).join('')||'<div class="empty">Sem reuniões neste dia.</div>'}${canWrite()?`<button class="btn-y" data-new-day="${d}" style="width:100%;margin-top:8px">+ Nova reunião neste dia</button>`:''}</div>`;
+}
+function render(){
+ if(document.querySelector('dialog[open]'))return;
+ const keep=window.scrollY,cs=cells();
+ $('page').innerHTML=`<header class="hd"><div><p class="eyebrow">Gestão · agenda</p><h1 class="display">Reuniões</h1><p class="sub">${canWrite()?'As reuniões do mês, com dia, horário, local e pauta. O sino avisa quando uma reunião está chegando.':'As reuniões do mês, com dia, horário, local e pauta. Você tem acesso de visualização.'}</p></div>${canWrite()?'<button class="btn-y" data-new>+ Nova reunião</button>':''}</header>
+ ${nextHTML()}
+ <div class="lay"><section class="cal" aria-label="Calendário do mês"><div class="cnav"><button class="arrow" data-mv="-1" aria-label="Mês anterior">‹</button><h2 class="display">${MN[S.m]} ${S.y}</h2><button class="btn-g" data-today>Hoje</button><button class="arrow" data-mv="1" aria-label="Próximo mês">›</button></div>
+ <div class="grid">${['seg','ter','qua','qui','sex','sáb','dom'].map(d=>`<div class="dow">${d.toUpperCase()}</div>`).join('')}${cs.map(dayHTML).join('')}</div></section>
+ <aside class="side">${selHTML()}<div class="box" id="upbox"><h3>Próximas reuniões</h3>${upcomingHTML()}</div></aside></div>`;
+ window.scrollTo(0,keep);
+}
+
+/* ---------- ver / criar / editar ---------- */
+function unitOptions(sel){
+ const p=CTX?.profile||{},all=['admin','dono'].includes(ROLE())?['cb','te','ma']:(p.units&&p.units.length?p.units:(p.unit?[p.unit]:[]));
+ $('m_unit').innerHTML='<option value="">Rede toda</option>'+all.map(u=>`<option value="${u}">${UN[u]}</option>`).join('');$('m_unit').value=sel||'';
+}
+function openForm(m,day){
+ CUR=m?m.id:null;$('mTitle').textContent=m?'Editar reunião':'Nova reunião';$('m_err').textContent='';
+ unitOptions(m?m.unit:'');
+ $('m_title').value=m?m.title:'';$('m_date').value=m?m.meeting_date:(day||S.sel||todayISO());$('m_start').value=m?hm(m.start_time):'';$('m_end').value=m?hm(m.end_time):'';
+ $('m_place').value=m?m.place||'':'';$('m_link').value=m?m.link||'':'';$('m_part').value=m?m.participants||'':'';$('m_agenda').value=m?m.agenda||'':'';
+ $('m_status').value=m?m.status:'agendada';$('m_notes').value=m?m.notes||'':'';
+ $('m_after').hidden=!m;$('m_del').hidden=!m;
+ if($('vdlg').open)$('vdlg').close();
+ $('mdlg').showModal();setTimeout(()=>$('m_title').focus(),40);
+}
+function openView(id){
+ const m=MEET.find(x=>x.id===id);if(!m)return;CUR=id;const p=prox(m),ag=agendaList(m.agenda),url=safeUrl(m.link);
+ $('vbody').innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="pz ${p.cls}">${esc(p.txt)}</span><span class="tag ${m.unit||'rede'}">${m.unit?UN[m.unit]:'Rede toda'}</span></div><button class="btn-g" data-close>Fechar</button></div>
+ <h2 class="display">${esc(m.title)}</h2>
+ <dl class="kv"><dt>Quando</dt><dd><b>${WDL[wdOf(m.meeting_date)]}, ${dmy(m.meeting_date)}</b>${m.start_time?' · '+hm(m.start_time)+(m.end_time?' às '+hm(m.end_time):''):''}</dd>${m.place?`<dt>Local</dt><dd>${esc(m.place)}</dd>`:''}${m.participants?`<dt>Participantes</dt><dd>${esc(m.participants)}</dd>`:''}${m.created_by_name?`<dt>Marcada por</dt><dd>${esc(m.created_by_name)}</dd>`:''}</dl>
+ ${url?`<a class="ilink" href="${esc(url)}" target="_blank" rel="noopener noreferrer">▶ Entrar na reunião</a>`:''}
+ <div class="lbl">Pauta</div>${ag.length?`<div class="pauta"><ol>${ag.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`:'<div class="pauta" style="color:var(--muted)">Pauta ainda não preenchida.</div>'}
+ ${m.notes?`<div class="lbl">Ata e anotações</div><div class="ata">${esc(m.notes)}</div>`:''}
+ <div class="foot2" style="margin-top:16px"><button class="btn-g" data-copy>Copiar resumo</button><div>${canEdit(m)?'<button class="btn-y" data-edit>Editar</button>':''}</div></div>`;
+ $('vdlg').showModal();
+}
+function summary(m){
+ const ag=agendaList(m.agenda);
+ return `📅 ${m.title}\n${WDL[wdOf(m.meeting_date)]}, ${dmy(m.meeting_date)}${m.start_time?' às '+hm(m.start_time):''}${m.place?'\n📍 '+m.place:''}${m.link?'\n🔗 '+m.link:''}${m.participants?'\n👥 '+m.participants:''}${ag.length?'\n\nPauta:\n'+ag.map((x,i)=>(i+1)+'. '+x).join('\n'):''}`;
+}
+$('mform').addEventListener('submit',async e=>{
+ e.preventDefault();const err=t=>{$('m_err').textContent=t};
+ const title=$('m_title').value.trim(),date=$('m_date').value,st=$('m_start').value,en=$('m_end').value;
+ if(title.length<3)return err('Escreva o título da reunião.');if(!date)return err('Escolha a data.');
+ if(st&&en&&en<=st)return err('O horário de fim precisa ser depois do início.');
+ const raw=$('m_link').value.trim();let link=null;if(raw){link=safeUrl(/^https?:\/\//i.test(raw)?raw:'https://'+raw);if(!link)return err('Esse link não parece válido.')}
+ const row={title,meeting_date:date,start_time:st||null,end_time:en||null,place:$('m_place').value.trim()||null,link,unit:$('m_unit').value||null,participants:$('m_part').value.trim(),agenda:$('m_agenda').value.trim()};
+ if(CUR){row.status=$('m_status').value;row.notes=$('m_notes').value.trim()}
+ const b=$('m_save');b.disabled=true;err('');
+ try{
+  const q=CUR?CTX.client.from('boha_meetings').update(row).eq('id',CUR):CTX.client.from('boha_meetings').insert(row);
+  const {error}=await q;if(error){err(error.code==='42501'||/row-level/i.test(error.message)?'Você não tem permissão para salvar esta reunião.':(error.message||'Não foi possível salvar.'));return}
+  $('mdlg').close();S.sel=date;const [y,mo]=date.split('-');S.y=+y;S.m=+mo-1;await load();toast(CUR?'Reunião atualizada.':'Reunião marcada.');CUR=null;
+ }catch{err('Falha de conexão. Tente de novo.')}finally{b.disabled=false}
+});
+$('m_del').addEventListener('click',async()=>{
+ if(!CUR||!confirm('Excluir esta reunião?'))return;
+ const {error}=await CTX.client.from('boha_meetings').delete().eq('id',CUR);if(error){toast('Não foi possível excluir.');return}
+ $('mdlg').close();CUR=null;await load();toast('Reunião excluída.');
+});
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',e=>{
+ const t=e.target;let b;
+ if(t.closest('[data-copy]')){const m=MEET.find(x=>x.id===CUR);if(m){const txt=summary(m);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Resumo copiado.'),()=>toast('Não foi possível copiar.'))}return}
+ if(t.closest('[data-edit]')){const m=MEET.find(x=>x.id===CUR);if(m)openForm(m);return}
+ if(t.closest('[data-close]')){const d=t.closest('dialog');d.close();render();return}
+ if(b=t.closest('[data-new-day]')){e.stopPropagation();openForm(null,b.dataset.newDay);return}
+ if(t.closest('[data-new]')){openForm(null,S.sel);return}
+ if(b=t.closest('[data-mv]')){let m=S.m+(+b.dataset.mv),y=S.y;if(m<0){m=11;y--}if(m>11){m=0;y++}S.m=m;S.y=y;render();return}
+ if(t.closest('[data-today]')){const d=todayISO();S.y=+d.slice(0,4);S.m=+d.slice(5,7)-1;S.sel=d;render();return}
+ if(b=t.closest('[data-open]')){openView(b.dataset.open);return}
+ if(b=t.closest('[data-day]')){S.sel=b.dataset.day;render();return}
+});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-open],[data-day]')){e.preventDefault();e.target.click()}});
+for(const id of ['mdlg','vdlg'])$(id).addEventListener('click',e=>{if(e.target===$(id)){$(id).close();render()}});
+$('mdlg').addEventListener('close',()=>{CUR=null});
+
+async function load(){
+ const t=todayISO(),r=await CTX.client.from('boha_meetings').select('*').gte('meeting_date',addDays(t,-120)).order('meeting_date').order('start_time').limit(1000);
+ if(r.error)throw r.error;MEET=r.data||[];if(!document.querySelector('dialog[open]'))render();
+}
+function startLive(){clearInterval(timer);timer=setInterval(()=>{if(document.visibilityState==='visible'&&!document.querySelector('dialog[open]'))load().catch(()=>{})},60000)}
+window.bohaReload=()=>{if(!document.querySelector('dialog[open]'))load().catch(()=>{})};
+(async()=>{
+ if(!CTX||!CTX.client){$('page').innerHTML='<div class="state">Abra este módulo pelo <a href="../equipe.html#reunioes" style="color:var(--y)">sistema interno da Boha</a>.</div>';return}
+ if(CTX.canModule&&!CTX.canModule('reunioes')){$('page').innerHTML='<div class="state">Este módulo não está liberado para o seu perfil.</div>';return}
+ try{await load();startLive()}catch{$('page').innerHTML='<div class="state">Não foi possível carregar as reuniões. Atualize a página.</div>'}
+})();
+</script><script src="../tour-steps.js?v=20261231l"></script><script src="../tour.js?v=20261231l"></script>
+</body></html>

@@ -50,7 +50,7 @@ var CSS=''
 +'.bt-btn{font:inherit;font-size:14px;font-weight:800;border-radius:10px;padding:9px 16px;border:1px solid #3a3a3a;background:transparent;color:#f2f2f2;cursor:pointer;white-space:nowrap}'
 +'.bt-btn:hover{border-color:#fff000;color:#fff000}'
 +'.bt-btn.y{background:#fff000;border-color:#fff000;color:#111}.bt-btn.y:hover{color:#111;filter:brightness(1.06)}'
-+'.bt-btn.skip{border-color:transparent;color:#9b9b9b;font-weight:600;padding:9px 6px}.bt-btn.skip:hover{color:#f2f2f2;border-color:transparent}'
++'.bt-btn.bt-skip{border-color:transparent;color:#9b9b9b;font-weight:600;padding:9px 6px}.bt-btn.bt-skip:hover{color:#f2f2f2;border-color:transparent}'
 +'.bt-btn:focus-visible{outline:2px solid #fff000;outline-offset:2px}'
 +'@media (max-width:520px){.bt-card{left:12px!important;right:12px;width:auto;top:auto!important;bottom:12px}.bt-title{font-size:22px}}'
 +'@media (prefers-reduced-motion:reduce){.bt-spot,.bt-card{transition:none}.bt-spot.pulse::after{animation:none}}';
@@ -82,7 +82,7 @@ async function run(id,opts){
  addCss();
  var root=document.createElement('div');root.id='bt-root';root.setAttribute('role','presentation');
  root.innerHTML='<div class="bt-dim" hidden></div><div class="bt-b" data-s="t"></div><div class="bt-b" data-s="b"></div><div class="bt-b" data-s="l"></div><div class="bt-b" data-s="r"></div><div class="bt-b" data-s="c"></div><div class="bt-spot"></div>'
-  +'<div class="bt-card" role="dialog" aria-modal="true" aria-live="polite"><p class="bt-eyebrow"></p><h3 class="bt-title"></h3><p class="bt-text"></p><p class="bt-hint" hidden></p><div class="bt-dots"></div><div class="bt-act"><button type="button" class="bt-btn skip">Pular tutorial</button><span class="sp"></span><button type="button" class="bt-btn prev">Voltar</button><button type="button" class="bt-btn y next">Próximo</button></div></div>';
+  +'<div class="bt-card" role="dialog" aria-modal="true" aria-live="polite"><p class="bt-eyebrow"></p><h3 class="bt-title"></h3><p class="bt-text"></p><p class="bt-hint" hidden></p><div class="bt-dots"></div><div class="bt-act"><button type="button" class="bt-btn bt-skip">Pular tutorial</button><span class="sp"></span><button type="button" class="bt-btn bt-prev">Voltar</button><button type="button" class="bt-btn y bt-next">Próximo</button></div></div>';
  root.style.visibility='hidden';document.body.appendChild(root);
  var R={dead:false,i:-1,el:null,steps:steps,id:id,def:def,raf:0,finished:false,history:[]};RUN=R;
  var q=function(s){return root.querySelector(s)};
@@ -95,10 +95,10 @@ async function run(id,opts){
  };
  document.addEventListener('keydown',R.key,true);
  R.onResize=function(){place()};window.addEventListener('resize',R.onResize);
- q('.skip').onclick=function(){done()};
- q('.prev').onclick=function(){go(-1)};
+ q('.bt-skip').onclick=function(){done()};
+ q('.bt-prev').onclick=function(){go(-1)};
  function nextStep(){var s=steps[R.i];if(s&&s.wait==='click'&&R.el){R.el.click();return}go(1)}
- q('.next').onclick=nextStep;
+ q('.bt-next').onclick=nextStep;
 
  function place(){
   if(R.dead)return;var el=R.el,vw=window.innerWidth,vh=window.innerHeight,s=steps[R.i];if(!s)return;
@@ -147,15 +147,15 @@ async function run(id,opts){
   q('.bt-text').textContent=typeof s.text==='function'?s.text():(s.text||'');
   var hint=q('.bt-hint');if(s.wait==='click'){hint.hidden=false;hint.textContent=s.hint||'Clique no item destacado para continuar.'}else hint.hidden=true;
   q('.bt-dots').innerHTML=vis.map(function(k){return '<i class="'+(k===i?'on':k<i?'done':'')+'"></i>'}).join('');
-  q('.prev').hidden=i===0;
-  var last=i===steps.length-1;q('.next').textContent=last?(s.last||'Concluir'):'Próximo';
-  q('.skip').hidden=last;
+  q('.bt-prev').hidden=i===0;
+  var last=i===steps.length-1;q('.bt-next').textContent=last?(s.last||'Concluir'):'Próximo';
+  q('.bt-skip').hidden=last;
   root.style.visibility='visible';place();
   if(s.wait==='click'&&el){
    var h=function(){R.clickOff&&R.clickOff();R.clickOff=null;setTimeout(function(){if(!R.dead&&R.i===i)go(1)},450)};
    el.addEventListener('click',h,true);R.clickOff=function(){el.removeEventListener('click',h,true)};
   }
-  try{q('.next').focus({preventScroll:true})}catch(e){}
+  try{q('.bt-next').focus({preventScroll:true})}catch(e){}
  }
  async function go(d){
   if(R.dead)return;var n=R.i+d;
