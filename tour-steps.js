@@ -18,7 +18,7 @@ var UP=function(sel,n){return function(){var e=document.querySelector(sel);while
 var HL={
  recepcao:[['rotina','Rotina da recepção','O seu checklist do dia, da abertura ao fechamento. Marque cada tarefa na hora, e o gerente acompanha.'],['central','Central Recepção','O recado entre os turnos: ID do aluno, plano e o que foi feito, para o próximo turno continuar de onde você parou.'],['acervo','Acervo de marketing','Artes e vídeos prontos de cada mês. Escolha, baixe e poste.'],['manuais','Manuais','Vídeos que ensinam a usar o sistema. Comece pelo da recepção.'],['artes','Criação de artes','Crie a arte do seu post com a identidade da Boha, em segundos.'],['solicitacoes','Solicitações ao marketing','Precisa de uma arte, vídeo, flyer ou cartaz? Peça por aqui e acompanhe a resposta.']],
  gerente:[['rotina','Rotina','O painel ao vivo do checklist de cada recepcionista da sua unidade.'],['central','Central Recepção','O recado da recepção para o próximo turno. Você responde, resolve e acompanha.'],['escalas','Escalas','Quem trabalha em cada turno, a escala da semana e do mês, com exportação para Excel.'],['solicitacoes','Solicitações ao marketing','Peça material ao marketing e acompanhe a resposta.'],['adm','Solicitações ao ADM','Fale com o Financeiro, o ADM ou o RH marcando o assunto.'],['reunioes','Reuniões','O calendário de reuniões do mês, com pauta e aviso no sino.']],
- marketing:[['solicitacoes','Solicitações ao marketing','O quadro com os pedidos das unidades. Os novos já chegam para o responsável padrão.'],['acervo','Acervo de marketing','Suba as artes e vídeos prontos de cada mês. As unidades baixam direto daqui.'],['instagram','Crescimento do Instagram','Registre os números da semana de cada conta.'],['calendario','Calendário editorial','Organize as pautas e publicações por data, canal e responsável.']],
+ marketing:[['solicitacoes','Solicitações ao marketing','O quadro com os pedidos das unidades. Os novos já chegam para o responsável padrão.'],['acervo','Acervo de marketing','Suba as artes e vídeos prontos de cada mês. As unidades baixam direto daqui.'],['instagram','Crescimento do Instagram','Toda sexta, registre 4 números de cada conta.'],['calendario','Calendário editorial','Organize as pautas e publicações por data, canal e responsável.']],
  dono:[['resultados','Resultados','Clientes, vendas e financeiro, comparando com o mesmo mês do ano passado.'],['compras','Compras & Manutenção','O que cada unidade precisa comprar ou consertar.'],['hierarquia','Hierarquia','O organograma da equipe.'],['manuais','Manuais','Vídeos que ensinam cada área do sistema.']],
  admin:[['acessos','Gestão de acessos','Libere, ajuste ou remova o acesso de cada pessoa. Só administradores veem esta área.'],['rotina','Rotina','O painel do checklist de cada unidade.'],['solicitacoes','Solicitações ao marketing','O quadro de pedidos das unidades.'],['manuais','Manuais','Os vídeos de todos os perfis.']]
 };
@@ -143,9 +143,10 @@ mural:{version:1,steps:[
  {sel:'.month',title:'O calendário',text:'Feriados e datas especiais já aparecem marcados. Clique num dia para ver ou criar pautas.',pos:'top'}
 ]},
 
-instagram:{version:1,steps:[
- {sel:'.hd, h1',title:'Crescimento do Instagram',text:'Os números semanais de cada conta, com gráficos de crescimento.'},
- {sel:T('button','Registrar semana'),title:'Registrar semana',text:'Uma vez por semana, lance seguidores, alcance, interações e os outros números.',pos:'bottom'},
+instagram:{version:2,steps:[
+ {sel:'.hd, h1',title:'Crescimento do Instagram',text:'Toda sexta-feira, 4 números de cada conta: visualizações, interações, atividade do perfil e seguidores.'},
+ {sel:'.wk',title:'Situação da semana',text:'Verde: em dia, com a data do próximo registro. Amarelo: hoje é sexta. Vermelho: passou da semana e não foi preenchido.',pos:'bottom'},
+ {sel:T('button','Registrar sexta'),title:'Registrar sexta',text:'No Instagram, abra Painel profissional → Insights → Últimos 7 dias e copie os 4 números.',pos:'bottom'},
  {sel:'.kpis',title:'Os números',text:'Cada cartão compara com o mês anterior.',pos:'bottom'},
  {sel:'.chartbox',title:'O gráfico',text:'A evolução semana a semana. Dá para trocar o indicador, o mês e o ano.',pos:'top'}
 ]},

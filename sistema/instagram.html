@@ -35,6 +35,14 @@ button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
 .arrow{width:38px;height:38px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-size:17px;transition:border-color .2s,color .2s}
 .arrow:hover{border-color:var(--y);color:var(--y)}
 .late{margin-top:16px;padding:11px 14px;border:1px solid rgba(255,240,0,.35);background:rgba(255,240,0,.06);border-radius:12px;font-size:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.wk{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:16px}
+.wk>div{display:flex;gap:12px;align-items:center;border:1px solid var(--line2);background:var(--panel);border-radius:14px;padding:12px 14px}
+.wk>div i{width:12px;height:12px;border-radius:50%;flex:none;background:var(--good)}
+.wk b{display:block;font-size:14.5px}.wk small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35}
+.wk .ok{border-color:rgba(61,220,132,.35)}
+.wk .today{border-color:rgba(255,240,0,.55);background:rgba(255,240,0,.06)}.wk .today i{background:var(--y)}
+.wk .red{border-color:rgba(255,90,79,.7);background:rgba(255,90,79,.09)}.wk .red i{background:var(--bad);box-shadow:0 0 0 4px rgba(255,90,79,.2)}.wk .red small{color:#ffb3ad}
+.wk button{margin-left:auto}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:18px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 15px}
 .kpi span.l{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -95,18 +103,14 @@ dialog::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(3px)}
 </style></head><body>
 <div class="page" id="page"><div class="state">Carregando…</div></div>
 <dialog id="dlg" aria-labelledby="dlgTitle"><form class="fm" id="form" novalidate>
- <h2 class="display" id="dlgTitle">Registrar semana</h2>
- <p class="help">Abra o Instagram da unidade → <b>Painel profissional</b> → <b>Insights</b>, escolha <b>Últimos 7 dias</b> e copie os números. Só os seguidores são obrigatórios.</p>
- <div class="row"><label>Unidade<select class="inp" id="f_unit"></select></label><label>Data da medição<input class="inp" type="date" id="f_date" required></label></div>
- <div class="row"><label class="full">Seguidores agora<small id="f_hint">Total de seguidores do perfil hoje</small><input class="inp" id="f_followers" inputmode="numeric" autocomplete="off" required></label></div>
+ <h2 class="display" id="dlgTitle">Registrar sexta</h2>
+ <p class="help">No Instagram da unidade: <b>Painel profissional</b> → <b>Insights</b> → <b>Últimos 7 dias</b>. Copie os 4 números abaixo, do jeito que aparecem lá.</p>
+ <div class="row"><label>Unidade<select class="inp" id="f_unit"></select></label><label>Data da medição<input class="inp" type="date" id="f_date" required><small id="f_slot"></small></label></div>
  <div class="row">
-  <label>Visualizações<small>Últimos 7 dias</small><input class="inp" id="f_views" inputmode="numeric" autocomplete="off"></label>
-  <label>Contas alcançadas<small>Últimos 7 dias</small><input class="inp" id="f_reach" inputmode="numeric" autocomplete="off"></label>
-  <label>Interações<small>Curtidas, comentários, salvos e compartilhamentos</small><input class="inp" id="f_interactions" inputmode="numeric" autocomplete="off"></label>
-  <label>Visitas ao perfil<small>Últimos 7 dias</small><input class="inp" id="f_profile_visits" inputmode="numeric" autocomplete="off"></label>
-  <label>Toques no link<small>Link da bio e botões de contato</small><input class="inp" id="f_link_clicks" inputmode="numeric" autocomplete="off"></label>
-  <label>Publicações na semana<small>Feed + Reels</small><input class="inp" id="f_posts" inputmode="numeric" autocomplete="off"></label>
-  <label>Stories na semana<small>Quantidade postada</small><input class="inp" id="f_stories" inputmode="numeric" autocomplete="off"></label>
+  <label>Visualizações<small>Insights → Visualizações</small><input class="inp" id="f_views" inputmode="numeric" autocomplete="off" required></label>
+  <label>Interações<small>Insights → Interações</small><input class="inp" id="f_interactions" inputmode="numeric" autocomplete="off" required></label>
+  <label>Atividade do perfil<small>Insights → Perfil</small><input class="inp" id="f_profile_visits" inputmode="numeric" autocomplete="off" required></label>
+  <label>Seguidores<small id="f_hint">Total de seguidores do perfil</small><input class="inp" id="f_followers" inputmode="numeric" autocomplete="off" required></label>
   <label class="full">Observação<small>Opcional. Ex.: sorteio, post que viralizou, anúncio pago</small><input class="inp" id="f_note" maxlength="200" autocomplete="off"></label>
  </div>
  <p class="err" id="f_err" role="alert"></p>
@@ -119,9 +123,9 @@ let CTX=null;try{CTX=(window.parent!==window&&window.parent.bohaCtx)||window.boh
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const UN={cb:{name:'Casa Branca',c:'var(--c-cb)',hex:'#3987e5'},te:{name:'Santa Tereza',c:'var(--c-te)',hex:'#d95926'},ma:{name:'Macedônia',c:'var(--c-ma)',hex:'#199e70'}};
-const MET=[['followers','Seguidores'],['reach','Contas alcançadas'],['views','Visualizações'],['interactions','Interações'],['engagement','Engajamento'],['profile_visits','Visitas ao perfil'],['link_clicks','Toques no link'],['posts','Publicações']];
+const MET=[['followers','Seguidores'],['views','Visualizações'],['interactions','Interações'],['profile_visits','Atividade do perfil']];
 const MNAME=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],MAB=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-const TZ='America/Sao_Paulo',FIELDS=['followers','views','reach','interactions','profile_visits','link_clicks','posts','stories'];
+const TZ='America/Sao_Paulo',FIELDS=['followers','views','interactions','profile_visits'];
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date());
 const num=v=>v==null?'—':Number(v).toLocaleString('pt-BR');
 const dec1=v=>Number(v).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -131,6 +135,20 @@ const mOf=r=>r.ref_date.slice(0,7);
 const addM=(m,n)=>{let y=+m.slice(0,4),mo=+m.slice(5,7)+n;y+=Math.floor((mo-1)/12);mo=((mo-1)%12+12)%12+1;return y+'-'+String(mo).padStart(2,'0')};
 const daysBetween=(a,b)=>Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/864e5);
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+/* ---------- semana de sexta ----------
+   Cada medição pertence à sexta mais próxima: segunda ainda conta para a sexta anterior; terça a quinta, para a próxima sexta. */
+const addDays=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*864e5).toISOString().slice(0,10);
+const dowOf=d=>new Date(d+'T12:00:00Z').getUTCDay();
+const sinceFri=d=>(dowOf(d)-5+7)%7;
+const slotOf=d=>{const p=sinceFri(d);return p<=3?addDays(d,-p):addDays(d,7-p)};
+const lastFri=d=>addDays(d,-sinceFri(d));
+const nextFri=d=>addDays(d,sinceFri(d)===0?7:7-sinceFri(d));
+const wdShort=d=>['dom','seg','ter','qua','qui','sex','sáb'][dowOf(d)];
+function weekState(unit){
+ const t=today(),f0=lastFri(t),rs=byUnit(unit),done=rs.some(r=>slotOf(r.ref_date)===f0),nxt=nextFri(t);
+ if(done)return {st:'ok',slot:f0,next:nxt};
+ return {st:t===f0?'today':'red',slot:f0,next:nxt};
+}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),3200)}
 
 let ROWS=[],S={unit:'cb',view:'month',month:today().slice(0,7),year:+today().slice(0,4),metric:'followers'},editing=null;
@@ -140,8 +158,7 @@ const byUnit=u=>ROWS.filter(r=>r.unit===u);
 function agg(rows,m){
  const rs=rows.filter(r=>mOf(r)===m);if(!rs.length)return null;
  const sum=k=>{const v=rs.map(r=>r[k]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0):null},avg=k=>{const v=rs.map(r=>r[k]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
- const both=rs.filter(r=>r.reach!=null&&r.interactions!=null),R=both.reduce((a,r)=>a+r.reach,0),I=both.reduce((a,r)=>a+r.interactions,0);
- return {n:rs.length,followers:rs[rs.length-1].followers,reach:avg('reach'),views:avg('views'),interactions:avg('interactions'),profile_visits:avg('profile_visits'),link_clicks:avg('link_clicks'),posts:avg('posts'),stories:avg('stories'),sum_reach:sum('reach'),sum_profile_visits:sum('profile_visits'),sum_link_clicks:sum('link_clicks'),sum_posts:sum('posts'),sum_stories:sum('stories'),engagement:R>0?I/R*100:null,last:rs[rs.length-1].ref_date};
+ return {n:rs.length,followers:rs[rs.length-1].followers,views:avg('views'),interactions:avg('interactions'),profile_visits:avg('profile_visits'),sum_views:sum('views'),sum_interactions:sum('interactions'),sum_profile_visits:sum('profile_visits'),last:rs[rs.length-1].ref_date};
 }
 function followersDelta(rows,m){
  const rs=rows.filter(r=>mOf(r)===m);if(!rs.length)return null;
@@ -150,8 +167,8 @@ function followersDelta(rows,m){
  if(rs.length>1)return {d:end-rs[0].followers,base:rs[0].followers,since:'desde o 1º registro do mês'};
  return null;
 }
-const rowVal=(r,k)=>k==='engagement'?(r.reach>0&&r.interactions!=null?r.interactions/r.reach*100:null):r[k];
-const fmtMet=(k,v)=>v==null?'—':k==='engagement'||k==='posts'?dec1(v)+(k==='engagement'?'%':''):num(Math.round(v));
+const rowVal=(r,k)=>r[k];
+const fmtMet=(k,v)=>v==null?'—':num(Math.round(v));
 function deltaHTML(d,base,suffix=''){
  if(d==null)return '<span class="d flat">—</span>';
  const cls=d>0?'up':d<0?'down':'flat',ar=d>0?'▲':d<0?'▼':'■',pc=base?` (${d>0?'+':''}${dec1(d/base*100)}%)`:'';
@@ -209,39 +226,40 @@ function paintCharts(){charts.forEach(([id,fn])=>{const b=$(id);if(b)drawChart(b
 /* ---------- telas ---------- */
 const metLabel=k=>(MET.find(x=>x[0]===k)||[,''])[1];
 function metChips(){return `<div class="chips" role="group" aria-label="Métrica do gráfico">${MET.map(([k,l])=>`<button class="chip" data-metric="${k}" aria-pressed="${S.metric===k}">${l}</button>`).join('')}</div>`}
-function yFmtFor(k){return (v,full)=>k==='engagement'?dec1(v)+'%':(Math.abs(v)>=10000&&!full?(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':num(Math.round(v*100)/100))}
+function yFmtFor(k){return (v,full)=>(Math.abs(v)>=10000&&!full?(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':num(Math.round(v*100)/100))}
 function head(){
  const LOCKU=(CTX&&CTX.profile&&CTX.profile.unit)||null;
  const tabs=[...Object.entries(UN).filter(([k])=>!LOCKU||k===LOCKU).map(([k,v])=>`<button data-unit="${k}" aria-pressed="${S.unit===k}"><i class="dot" style="background:${v.c}"></i>${v.name}</button>`),...(LOCKU?[]:[`<button data-unit="all" aria-pressed="${S.unit==='all'}">Comparar unidades</button>`])].join('');
  const nav=S.view==='month'&&S.unit!=='all'?`<div class="nav"><button class="arrow" data-nav="-1" aria-label="Mês anterior">‹</button><b>${cap(MNAME[+S.month.slice(5,7)-1])} ${S.month.slice(0,4)}</b><button class="arrow" data-nav="1" aria-label="Próximo mês">›</button></div>`:`<div class="nav"><button class="arrow" data-nav="-1" aria-label="Ano anterior">‹</button><b>${S.year}</b><button class="arrow" data-nav="1" aria-label="Próximo ano">›</button></div>`;
- return `<header class="hd"><div><p class="eyebrow">Conteúdo · Instagram</p><h1 class="display">Crescimento do Instagram</h1><p class="sub">Registre os números uma vez por semana e veja se cada conta está crescendo, parada ou caindo.</p></div><button class="btn-y" data-new>+ Registrar semana</button></header>
+ return `<header class="hd"><div><p class="eyebrow">Conteúdo · Instagram</p><h1 class="display">Crescimento do Instagram</h1><p class="sub">Toda sexta-feira, registre 4 números de cada unidade: visualizações, interações, atividade do perfil e seguidores.</p></div><button class="btn-y" data-new>+ Registrar sexta</button></header>
  <div class="bar"><div class="seg" role="group" aria-label="Unidade">${tabs}</div>${S.unit!=='all'?`<div class="seg" role="group" aria-label="Período"><button data-view="month" aria-pressed="${S.view==='month'}">Mês</button><button data-view="year" aria-pressed="${S.view==='year'}">Ano</button></div>`:''}${nav}</div>`;
 }
 function lateBanner(){
- const t=today(),out=[];
- Object.entries(UN).forEach(([k,v])=>{if(S.unit!=='all'&&S.unit!==k)return;const rs=byUnit(k),last=rs[rs.length-1];if(!last)out.push(`${v.name}: nenhum registro ainda`);else{const d=daysBetween(last.ref_date,t);if(d>7)out.push(`${v.name}: último registro há ${d} dias (${dm(last.ref_date)})`)}});
- return out.length?`<div class="late"><span>⏰ ${esc(out.join(' · '))}</span><button class="btn-g" data-new>Registrar agora</button></div>`:'';
+ const units=Object.entries(UN).filter(([k])=>!(CTX&&CTX.profile&&CTX.profile.unit)||k===CTX.profile.unit);
+ return `<section class="wk" aria-label="Registro da semana">`+units.map(([k,v])=>{
+  const w=weekState(k),nx=dm(w.next);
+  if(w.st==='ok')return `<div class="ok"><i></i><span><b>${v.name}: em dia</b><small>Próximo registro: sexta ${nx}</small></span></div>`;
+  if(w.st==='today')return `<div class="today"><i></i><span><b>${v.name}: hoje é dia de registrar</b><small>Sexta ${dm(w.slot)} · são só 4 números</small></span><button class="btn-g" data-new="${k}">Registrar</button></div>`;
+  return `<div class="red"><i></i><span><b>${v.name}: falta registrar</b><small>Era para a sexta ${dm(w.slot)} · não foi preenchido nesta semana</small></span><button class="btn-g" data-new="${k}">Registrar agora</button></div>`}).join('')+`</section>`;
 }
 function monthView(){
  const rows=byUnit(S.unit),m=S.month,a=agg(rows,m),pa=agg(rows,addM(m,-1)),fd=followersDelta(rows,m),mrows=rows.filter(r=>mOf(r)===m);
  let h='';
- if(!a){h+=`<div class="panel"><div class="empty">Nenhum registro em ${MNAME[+m.slice(5,7)-1]} de ${m.slice(0,4)}. Use <b>+ Registrar semana</b> para começar.</div></div>`;return h}
+ if(!a){h+=`<div class="panel"><div class="empty">Nenhum registro em ${MNAME[+m.slice(5,7)-1]} de ${m.slice(0,4)}. Use <b>+ Registrar sexta</b> para começar.</div></div>`;return h}
  const kpi=(l,v,sub)=>`<div class="kpi"><span class="l">${l}</span><b>${v}</b><small>${sub}</small></div>`;
  h+=`<section class="kpis" aria-label="Resumo do mês">`+
   kpi('Seguidores',num(a.followers),fd?deltaHTML(fd.d,fd.base)+`<br>${fd.since}`:'primeiro registro')+
-  kpi('Alcance por semana',num(a.reach==null?null:Math.round(a.reach)),pctHTML(pctChange(a.reach,pa?.reach))+`<br>média · soma ${num(a.sum_reach)}`)+
-  kpi('Engajamento',a.engagement==null?'—':dec1(a.engagement)+'%',ppHTML(a.engagement,pa?.engagement)+'<br>interações ÷ alcance')+
-  kpi('Visitas ao perfil por semana',num(a.profile_visits==null?null:Math.round(a.profile_visits)),pctHTML(pctChange(a.profile_visits,pa?.profile_visits))+`<br>média · soma ${num(a.sum_profile_visits)}`)+
-  kpi('Toques no link por semana',num(a.link_clicks==null?null:Math.round(a.link_clicks)),pctHTML(pctChange(a.link_clicks,pa?.link_clicks))+`<br>média · soma ${num(a.sum_link_clicks)}`)+
-  kpi('Publicações',num(a.sum_posts),`${num(a.sum_stories)} stories · ${a.n} registro${a.n===1?'':'s'} no mês`)+`</section>`;
+  kpi('Visualizações por semana',num(a.views==null?null:Math.round(a.views)),pctHTML(pctChange(a.views,pa?.views))+`<br>média · soma ${num(a.sum_views)}`)+
+  kpi('Interações por semana',num(a.interactions==null?null:Math.round(a.interactions)),pctHTML(pctChange(a.interactions,pa?.interactions))+`<br>média · soma ${num(a.sum_interactions)}`)+
+  kpi('Atividade do perfil por semana',num(a.profile_visits==null?null:Math.round(a.profile_visits)),pctHTML(pctChange(a.profile_visits,pa?.profile_visits))+`<br>média · soma ${num(a.sum_profile_visits)}`)+`</section>`;
  h+=`<section class="panel"><div class="ph"><div><h2 class="display">${esc(metLabel(S.metric))} por semana</h2><p>${UN[S.unit].name} · ${cap(MNAME[+m.slice(5,7)-1])} de ${m.slice(0,4)}${rows.some(r=>r.ref_date<m+'-01')?' · começa no último registro do mês anterior':''}</p></div></div>${metChips()}<div class="chartbox" id="ch1"></div></section>`;
  queueChart('ch1',()=>{
   const k=S.metric,all=rows,start=[...rows].reverse().find(r=>r.ref_date<m+'-01'),pts=start?[start,...mrows]:mrows,ys=pts.map(r=>rowVal(r,k));
   return {xs:pts.map(r=>dm(r.ref_date)),titles:pts.map(r=>'Medição de '+dmy(r.ref_date)),series:[{name:UN[S.unit].name,hex:UN[S.unit].hex,ys}],mode:k==='followers'?'tight':'zero',yFmt:yFmtFor(k),aria:`${metLabel(k)} por semana em ${UN[S.unit].name}`,
    tipExtra:i=>{const r=pts[i];if(k!=='followers')return r.note||'';const idx=all.indexOf(r),p=all[idx-1];return (p?(r.followers-p.followers>=0?'+':'')+num(r.followers-p.followers)+' desde '+dm(p.ref_date):'primeiro registro')+(r.note?' · '+r.note:'')}};
  });
- h+=`<section class="panel"><div class="ph"><div><h2 class="display">Registros do mês</h2><p>Toque numa linha para corrigir os números.</p></div></div><div class="tw"><table><thead><tr><th>Medição</th><th>Seguidores</th><th>Variação</th><th>Alcance</th><th>Visualizações</th><th>Interações</th><th>Engaj.</th><th>Visitas</th><th>Cliques</th><th>Posts</th><th>Stories</th></tr></thead><tbody>`+
-  mrows.map(r=>{const i=rows.indexOf(r),p=rows[i-1];return `<tr data-id="${r.id}" tabindex="0"><td>${dmy(r.ref_date)}${r.note?' ✎':''}</td><td><b>${num(r.followers)}</b></td><td>${p?deltaHTML(r.followers-p.followers,p.followers):'<span class="d flat">—</span>'}</td><td>${num(r.reach)}</td><td>${num(r.views)}</td><td>${num(r.interactions)}</td><td>${fmtMet('engagement',rowVal(r,'engagement'))}</td><td>${num(r.profile_visits)}</td><td>${num(r.link_clicks)}</td><td>${num(r.posts)}</td><td>${num(r.stories)}</td></tr>`}).join('')+`</tbody></table></div><p class="note">Engajamento = interações ÷ contas alcançadas. Alcance, visualizações, interações, visitas e toques são dos últimos 7 dias de cada medição. Por isso os indicadores do mês usam a média por semana: assim um mês com menos registros (ou ainda em andamento) não parece pior do que outro completo.</p></section>`;
+ h+=`<section class="panel"><div class="ph"><div><h2 class="display">Registros do mês</h2><p>Toque numa linha para corrigir os números.</p></div></div><div class="tw"><table style="min-width:560px"><thead><tr><th>Medição</th><th>Seguidores</th><th>Variação</th><th>Visualizações</th><th>Interações</th><th>Atividade do perfil</th></tr></thead><tbody>`+
+  mrows.map(r=>{const i=rows.indexOf(r),p=rows[i-1];return `<tr data-id="${r.id}" tabindex="0"><td>${dmy(r.ref_date)}${r.note?' ✎':''}</td><td><b>${num(r.followers)}</b></td><td>${p?deltaHTML(r.followers-p.followers,p.followers):'<span class="d flat">—</span>'}</td><td>${num(r.views)}</td><td>${num(r.interactions)}</td><td>${num(r.profile_visits)}</td></tr>`}).join('')+`</tbody></table></div><p class="note">Visualizações, interações e atividade do perfil são dos últimos 7 dias de cada medição. Por isso os indicadores do mês usam a média por semana: assim um mês com menos registros (ou ainda em andamento) não parece pior do que outro completo.</p></section>`;
  return h;
 }
 function yearSeries(rows,k,y){
@@ -254,30 +272,28 @@ function yearView(){
  const base=prevY||yrs[0],grow=endY&&base&&endY!==base?endY.followers-base.followers:null;
  const best=ms.map((m,i)=>({m,i,d:followersDelta(rows,m)})).filter(x=>x.d).sort((a,b)=>b.d.d-a.d.d)[0];
  const sumK=k=>{const v=aggs.map(a=>a&&a[k]).filter(x=>x!=null);return v.length?v.reduce((p,q)=>p+q,0):null};
- const eR=yrs.filter(r=>r.reach!=null&&r.interactions!=null),eng=eR.reduce((a,r)=>a+r.reach,0)>0?eR.reduce((a,r)=>a+r.interactions,0)/eR.reduce((a,r)=>a+r.reach,0)*100:null;
  const kpi=(l,v,sub)=>`<div class="kpi"><span class="l">${l}</span><b>${v}</b><small>${sub}</small></div>`;
  let h=`<section class="kpis" aria-label="Resumo do ano">`+
   kpi('Seguidores',num(endY?.followers),`em ${endY?dmy(endY.ref_date):'—'}`)+
   kpi('Crescimento no ano',grow==null?'—':(grow>0?'+':'')+num(grow),grow==null?'precisa de 2 registros':deltaHTML(grow,base.followers)+`<br>${prevY?'desde o fim do ano anterior':'desde o 1º registro do ano'}`)+
   kpi('Melhor mês',best&&best.d.d>0?MAB[best.i]:'—',best&&best.d.d>0?deltaHTML(best.d.d,best.d.base):'sem ganho de seguidores')+
-  kpi('Engajamento médio',eng==null?'—':dec1(eng)+'%','interações ÷ alcance no ano')+
-  kpi('Publicações',num(sumK('sum_posts')),`${num(sumK('sum_stories'))} stories`)+`</section>`;
- h+=`<section class="panel"><div class="ph"><div><h2 class="display">${esc(metLabel(S.metric))} em ${y}</h2><p>${UN[S.unit].name} · ${S.metric==='followers'?'seguidores no último registro de cada mês':S.metric==='engagement'?'interações ÷ alcance de cada mês':'média semanal de cada mês (justa mesmo com mês incompleto)'}</p></div></div>${metChips()}<div class="chartbox" id="ch1"></div></section>`;
+  kpi('Visualizações no ano',num(sumK('sum_views')),'soma das medições semanais')+`</section>`;
+ h+=`<section class="panel"><div class="ph"><div><h2 class="display">${esc(metLabel(S.metric))} em ${y}</h2><p>${UN[S.unit].name} · ${S.metric==='followers'?'seguidores no último registro de cada mês':'média semanal de cada mês (justa mesmo com mês incompleto)'}</p></div></div>${metChips()}<div class="chartbox" id="ch1"></div></section>`;
  queueChart('ch1',()=>{const k=S.metric,ys=yearSeries(rows,k,S.year);return {xs:MAB,titles:MNAME.map(n=>cap(n)+' de '+y),series:[{name:UN[S.unit].name,hex:UN[S.unit].hex,ys}],mode:k==='followers'?'tight':'zero',yFmt:yFmtFor(k),aria:`${metLabel(k)} mês a mês em ${y}, ${UN[S.unit].name}`,
   tipExtra:i=>{if(k!=='followers')return aggs[i]?aggs[i].n+' medição(ões)':'';const d=followersDelta(rows,ms[i]);return d?(d.d>=0?'+':'')+num(d.d)+' '+d.since:''}}});
  h+=`<section class="panel"><div class="ph"><div><h2 class="display">Mês a mês</h2><p>${esc(metLabel(S.metric))} · variação em relação ao mês anterior</p></div></div><div class="ym">`+ms.map((m,i)=>{const a=aggs[i],v=a?(S.metric==='followers'?a.followers:a[S.metric]):null,pa=i>0?aggs[i-1]:agg(rows,addM(m,-1)),pv=pa?(S.metric==='followers'?pa.followers:pa[S.metric]):null;
   const d=v!=null&&pv!=null?v-pv:null;
-  return `<div><small>${MNAME[i]}</small><b>${fmtMet(S.metric,v)}</b>${d==null?'<span class="d flat">—</span>':S.metric==='engagement'?`<span class="d ${d>0?'up':d<0?'down':'flat'}">${d>0?'▲ +':d<0?'▼ ':'■ '}${dec1(d)} p.p.</span>`:deltaHTML(d,pv)}</div>`}).join('')+`</div></section>`;
+  return `<div><small>${MNAME[i]}</small><b>${fmtMet(S.metric,v)}</b>${d==null?'<span class="d flat">—</span>':deltaHTML(d,pv)}</div>`}).join('')+`</div></section>`;
  return h;
 }
 function compareView(){
  const y=String(S.year),ms=Array.from({length:12},(_,i)=>y+'-'+String(i+1).padStart(2,'0'));
  const info=Object.entries(UN).map(([k,v])=>{const rows=byUnit(k),aggs=ms.map(m=>agg(rows,m)),f=aggs.map(a=>a&&a.followers);const prev=[...rows].reverse().find(r=>r.ref_date<y+'-01-01'),first=f.find(x=>x!=null),base=prev?prev.followers:first,last=[...f].reverse().find(x=>x!=null);
-  const lm=[...aggs].reverse().find(Boolean);return {k,v,rows,f,base,last,growthPct:base&&last!=null?(last/base-1)*100:null,grow:base&&last!=null?last-base:null,eng:lm?lm.engagement:null,lastM:lm}});
+  const lm=[...aggs].reverse().find(Boolean);return {k,v,rows,f,base,last,growthPct:base&&last!=null?(last/base-1)*100:null,grow:base&&last!=null?last-base:null,eng:lm?lm.views:null,lastM:lm}});
  if(!info.some(i=>i.last!=null))return `<div class="panel"><div class="empty">Nenhum registro em ${y}.</div></div>`;
  let h=`<section class="panel"><div class="ph"><div><h2 class="display">Crescimento de seguidores em ${y}</h2><p>Variação percentual desde ${info.some(i=>i.rows.some(r=>r.ref_date<y+'-01-01'))?'o fim do ano anterior':'o primeiro registro do ano'} — assim contas de tamanhos diferentes são comparáveis de forma justa.</p></div></div><div class="chartbox" id="ch1"></div><div class="legend">${info.map(i=>`<span><i style="border-color:${i.v.hex}"></i>${i.v.name}</span>`).join('')}</div></section>`;
  queueChart('ch1',()=>({xs:MAB,titles:MNAME.map(n=>cap(n)+' de '+y),series:info.map(i=>({name:i.v.name,short:{cb:'C. Branca',te:'S. Tereza',ma:'Macedônia'}[i.k],hex:i.v.hex,ys:i.f.map(v=>v!=null&&i.base?(v/i.base-1)*100:null)})),mode:'pct',yFmt:(v,full)=>(v>0?'+':'')+dec1(v)+'%',aria:`Crescimento percentual de seguidores em ${y} nas três unidades`}));
- h+=`<section class="panel"><div class="ph"><div><h2 class="display">Resumo por unidade</h2><p>${y}</p></div></div><div class="tw"><table style="min-width:560px"><thead><tr><th>Unidade</th><th>Seguidores</th><th>Ganho no ano</th><th>Crescimento</th><th>Engajamento (último mês)</th></tr></thead><tbody>`+info.map(i=>`<tr><td><i class="dot" style="display:inline-block;background:${i.v.c};margin-right:8px"></i>${i.v.name}</td><td><b>${num(i.last)}</b></td><td>${i.grow==null?'—':deltaHTML(i.grow,i.base)}</td><td>${i.growthPct==null?'—':`<span class="d ${i.growthPct>0?'up':i.growthPct<0?'down':'flat'}">${i.growthPct>0?'+':''}${dec1(i.growthPct)}%</span>`}</td><td>${i.eng==null?'—':dec1(i.eng)+'%'}</td></tr>`).join('')+`</tbody></table></div></section>`;
+ h+=`<section class="panel"><div class="ph"><div><h2 class="display">Resumo por unidade</h2><p>${y}</p></div></div><div class="tw"><table style="min-width:560px"><thead><tr><th>Unidade</th><th>Seguidores</th><th>Ganho no ano</th><th>Crescimento</th><th>Visualizações por semana (último mês)</th></tr></thead><tbody>`+info.map(i=>`<tr><td><i class="dot" style="display:inline-block;background:${i.v.c};margin-right:8px"></i>${i.v.name}</td><td><b>${num(i.last)}</b></td><td>${i.grow==null?'—':deltaHTML(i.grow,i.base)}</td><td>${i.growthPct==null?'—':`<span class="d ${i.growthPct>0?'up':i.growthPct<0?'down':'flat'}">${i.growthPct>0?'+':''}${dec1(i.growthPct)}%</span>`}</td><td>${i.eng==null?'—':num(Math.round(i.eng))}</td></tr>`).join('')+`</tbody></table></div></section>`;
  return h;
 }
 function render(){
@@ -293,14 +309,15 @@ function fillForm(row,unit){
  $('f_unit').innerHTML=Object.entries(UN).filter(([k])=>!(CTX.profile&&CTX.profile.unit)||k===CTX.profile.unit).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
  $('f_unit').value=row?row.unit:unit;$('f_date').value=row?row.ref_date:today();
  FIELDS.forEach(k=>$('f_'+k).value=row&&row[k]!=null?row[k]:'');$('f_note').value=row?row.note||'':'';
- $('f_err').textContent='';$('f_del').hidden=!row;$('dlgTitle').textContent=row?'Corrigir registro':'Registrar semana';hint();
+ $('f_err').textContent='';$('f_del').hidden=!row;$('dlgTitle').textContent=row?'Corrigir registro':'Registrar sexta';hint();slotHint();
 }
-function hint(){const rs=byUnit($('f_unit').value),l=rs[rs.length-1];$('f_hint').textContent=l?`Último registro: ${num(l.followers)} em ${dm(l.ref_date)}`:'Total de seguidores do perfil hoje'}
-function openForm(id){
- editing=id?ROWS.find(r=>r.id===id):null;fillForm(editing,S.unit==='all'?'cb':S.unit);$('dlg').showModal();$('dlg').scrollTop=0;setTimeout(()=>$('f_followers').focus(),30);
+function slotHint(){const d=$('f_date').value;$('f_slot').textContent=/^\d{4}-\d{2}-\d{2}$/.test(d)?'Conta como o registro da sexta '+dm(slotOf(d)):''}
+function hint(){const rs=byUnit($('f_unit').value),l=rs[rs.length-1];$('f_hint').textContent=l?`Último registro: ${num(l.followers)} em ${dm(l.ref_date)}`:'Total de seguidores do perfil'}
+function openForm(id,unit){
+ editing=id?ROWS.find(r=>r.id===id):null;fillForm(editing,unit||(S.unit==='all'?'cb':S.unit));$('dlg').showModal();$('dlg').scrollTop=0;setTimeout(()=>$('f_views').focus(),30);
 }
 $('f_unit').addEventListener('change',hint);
-$('f_date').addEventListener('change',()=>{const r=ROWS.find(x=>x.unit===$('f_unit').value&&x.ref_date===$('f_date').value);if(r&&r!==editing){editing=r;FIELDS.forEach(k=>$('f_'+k).value=r[k]!=null?r[k]:'');$('f_note').value=r.note||'';$('f_del').hidden=false;$('dlgTitle').textContent='Corrigir registro';$('f_err').textContent='Já existe um registro nessa data: você está corrigindo ele.'}});
+$('f_date').addEventListener('change',()=>{slotHint();const r=ROWS.find(x=>x.unit===$('f_unit').value&&x.ref_date===$('f_date').value);if(r&&r!==editing){editing=r;FIELDS.forEach(k=>$('f_'+k).value=r[k]!=null?r[k]:'');$('f_note').value=r.note||'';$('f_del').hidden=false;$('dlgTitle').textContent='Corrigir registro';$('f_err').textContent='Já existe um registro nessa data: você está corrigindo ele.'}});
 const parseInt0=s=>{s=String(s).replace(/[.\s]/g,'').trim();if(s==='')return null;return /^\d{1,10}$/.test(s)?Number(s):NaN};
 $('form').addEventListener('submit',async e=>{
  e.preventDefault();const err=m=>{$('f_err').textContent=m};
@@ -308,7 +325,7 @@ $('form').addEventListener('submit',async e=>{
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return err('Informe a data da medição.');
  if(date>addDays(today(),1))return err('A data não pode estar no futuro.');
  for(const k of FIELDS){const v=parseInt0($('f_'+k).value);if(Number.isNaN(v))return err('Use só números inteiros, sem letras.');p[k]=v}
- if(p.followers==null)return err('Informe o total de seguidores.');
+ if(FIELDS.some(k=>p[k]==null))return err('Preencha os 4 números.');
  const rs=byUnit(unit).filter(r=>!editing||r.id!==editing.id),before=[...rs].reverse().find(r=>r.ref_date<date);
  if(before&&before.followers>50&&Math.abs(p.followers-before.followers)/before.followers>.2&&!confirm(`Os seguidores mudaram mais de 20% desde ${dm(before.ref_date)} (${num(before.followers)} → ${num(p.followers)}). Está correto?`))return;
  const btn=$('f_save');btn.disabled=true;
@@ -319,7 +336,6 @@ $('form').addEventListener('submit',async e=>{
   await load();toast('Registro salvo.');
  }catch{err('Não foi possível salvar. Confira os números e tente de novo.')}finally{btn.disabled=false}
 });
-function addDays(d,n){const t=new Date(Date.parse(d+'T12:00:00Z')+n*864e5);return t.toISOString().slice(0,10)}
 $('f_cancel').addEventListener('click',()=>$('dlg').close());
 $('f_del').addEventListener('click',async()=>{
  if(!editing||!confirm(`Excluir o registro de ${dmy(editing.ref_date)} (${UN[editing.unit].name})?`))return;
@@ -335,13 +351,13 @@ document.addEventListener('click',e=>{
  if(b=t.closest('[data-view]')){S.view=b.dataset.view;render();return}
  if(b=t.closest('[data-metric]')){S.metric=b.dataset.metric;render();return}
  if(b=t.closest('[data-nav]')){const n=+b.dataset.nav;if(S.view==='month'&&S.unit!=='all')S.month=addM(S.month,n);else S.year+=n;render();return}
- if(t.closest('[data-new]')){openForm();return}
+ if(b=t.closest('[data-new]')){openForm(null,b.dataset.new||null);return}
  if(b=t.closest('tr[data-id]')){openForm(b.dataset.id);return}
 });
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('tr[data-id]')){e.preventDefault();openForm(e.target.dataset.id)}});
 
 async function load(){
- const {data,error}=await CTX.client.from('boha_ig_weekly').select('id,unit,ref_date,followers,views,reach,interactions,profile_visits,link_clicks,posts,stories,note').order('ref_date',{ascending:true}).limit(3000);
+ const {data,error}=await CTX.client.from('boha_ig_weekly').select('id,unit,ref_date,followers,views,interactions,profile_visits,note').order('ref_date',{ascending:true}).limit(3000);
  if(error)throw error;ROWS=data||[];render();
 }
 window.bohaReload=()=>{if(!$('dlg').open)load().catch(()=>{})};
@@ -351,5 +367,5 @@ window.bohaReload=()=>{if(!$('dlg').open)load().catch(()=>{})};
  if(CTX.profile&&CTX.profile.unit)S.unit=CTX.profile.unit;
  try{await load()}catch{$('page').innerHTML='<div class="state">Não foi possível carregar os dados. Atualize a página.</div>'}
 })();
-</script><script src="../tour-steps.js?v=20261231p"></script><script src="../tour.js?v=20261231p"></script>
+</script><script src="../tour-steps.js?v=20261231q"></script><script src="../tour.js?v=20261231q"></script>
 </body></html>
