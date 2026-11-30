@@ -342,10 +342,12 @@ html.mtile .pv-empty h3{font-size:20px}
 .role-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.role-tabs button{background:#1b1b1b;border:1px solid #393939;border-radius:10px;color:#ddd;padding:10px 15px;cursor:pointer;font:inherit}.role-tabs button[aria-pressed="true"]{background:var(--y);border-color:var(--y);color:#111;font-weight:800}.role-module-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.role-module{display:flex;align-items:center;gap:12px;min-height:76px;padding:12px;background:#171717;border:1px solid #333;border-radius:12px;cursor:pointer}.role-module:has(input:checked){border-color:var(--y);background:#24220e}.role-module input{width:18px;height:18px;accent-color:var(--y)}.role-module .card-icon{flex:none}.role-module b,.role-module small{display:block}.role-module small{color:var(--muted);margin-top:3px}.role-save{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:18px}.role-save span{font-size:13px;color:var(--muted)}@media(max-width:600px){.role-save{align-items:stretch;flex-direction:column}.role-save button{width:100%}}
 .tour-btn{font-weight:800;font-size:16px;line-height:1;color:var(--y,#fff000)}.tour-btn:hover{background:var(--y,#fff000);color:#111}
 .card.sec-off{display:none}
-.more-wrap{grid-column:1/-1;display:flex;justify-content:center;padding:6px 0 2px}
+.more-wrap{grid-column:1/-1;display:flex;justify-content:flex-start;padding:2px 0}
 .more-btn{display:inline-flex;gap:10px;align-items:center;border:1px solid var(--line2,#333);border-radius:999px;padding:10px 20px;font-size:14px;font-weight:700;color:var(--text,#f2f2f2);background:transparent;cursor:pointer;transition:border-color .2s,color .2s}
+.reordering .more-wrap{display:none}
+.more-btn .chev{transition:transform .25s}.more-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .more-btn:hover{border-color:var(--y,#fff000);color:var(--y,#fff000)}.more-btn b{background:#242424;border-radius:99px;padding:1px 10px;font-size:13px;color:#ddd}
-</style><script src="tour-steps.js?v=20261231n"></script><script src="tour.js?v=20261231n"></script>
+</style><script src="tour-steps.js?v=20261231o"></script><script src="tour.js?v=20261231o"></script>
 </head>
 <body>
 <main id="login" class="login"><img class="logo-img" src="assets/logo-boha.png" alt="Boha Fitness"><p>Área interna da equipe</p><form id="form"><div id="nameWrap" hidden><label for="fullName">Seu nome</label><input id="fullName" type="text" autocomplete="name" maxlength="60" placeholder="Como você quer ser chamado(a)"></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" minlength="10" required><button class="primary" id="enter" type="submit">Entrar</button><button id="register" type="button">Criar meu primeiro acesso</button><button id="backToLogin" type="button" class="linkish" hidden>Já tenho acesso — entrar</button></form><p id="message" role="status" aria-live="polite"></p><p class="hint">O acesso depende da autorização da gestão. No primeiro acesso, confirme o e-mail recebido.</p></main>
@@ -881,7 +883,7 @@ function renderRoleSwitch(){
 }
 // Áreas que ficam sempre à vista em cada perfil. As outras só aparecem no botão "Mostrar outras áreas".
 // Perfis que não estão aqui veem tudo, como antes.
-const PRIMARY={marketing:['solicitacoes','checklist','acervo','instagram','calendario']};
+const PRIMARY={marketing:['solicitacoes','checklist','acervo','instagram','calendario'],gerente:['checklist','rotina','central','escalas','solicitacoes','adm','reunioes']};
 let showMore=false;
 const primaryOf=()=>PRIMARY[effectiveRole()]||null;
 function setMore(on){
@@ -890,13 +892,16 @@ function setMore(on){
  const b=el('moreBtn');if(!b||!prim)return;
  const n=document.querySelectorAll('#modules .card.sec').length;
  b.setAttribute('aria-expanded',showMore?'true':'false');
- b.innerHTML=showMore?'Ocultar as outras áreas':`Mostrar outras áreas <b>${n}</b>`;
+ b.innerHTML=`${showMore?'Ocultar outras áreas':'Mostrar outras áreas'}<b>${n}</b><svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
  const total=visibleModules().length;el('liveCount').innerHTML=showMore||isReordering()?`<b>${total}</b> de ${total} áreas`:`<b>${total-n}</b> em destaque · ${total} áreas`;
 }
 function renderModules(){
  renderRoleSwitch();renderUnitPick();
  const wrap=el('modules');wrap.innerHTML='';
- orderedModules().forEach((m,i)=>{
+ const _o=orderedModules(),_p=primaryOf(),_list=_p?[..._o.filter(m=>_p.includes(m.key)),..._o.filter(m=>!_p.includes(m.key))]:_o;
+ let _barDone=false;
+ _list.forEach((m,i)=>{
+  if(_p&&!_barDone&&!_p.includes(m.key)){_barDone=true;const w=document.createElement('div');w.className='more-wrap';w.innerHTML='<button type="button" class="more-btn" id="moreBtn" aria-expanded="false"></button>';w.firstChild.addEventListener('click',()=>setMore(!showMore));wrap.appendChild(w)}
   const live=m.status==='live';
   const b=document.createElement('div');
   b.setAttribute('role','button');b.tabIndex=0;b.setAttribute('aria-label',`${m.title} — ${live?'disponível':'em breve'}`);
@@ -922,10 +927,7 @@ function renderModules(){
  });
  const mods=visibleModules(),live=mods.filter(m=>m.status==='live').length;
  el('liveCount').innerHTML=`<b>${live}</b> de ${mods.length} disponíve${live===1?'l':'is'}`;
- if(primaryOf()&&wrap.querySelector('.card.sec')){
-  const w=document.createElement('div');w.className='more-wrap';w.innerHTML='<button type="button" class="more-btn" id="moreBtn" aria-expanded="false"></button>';wrap.appendChild(w);
-  w.firstChild.addEventListener('click',()=>setMore(!showMore));setMore(showMore);
- }
+ if(primaryOf()&&el('moreBtn'))setMore(showMore);
  if(isReordering())setReorder(true);
 }
 function metaText(m){
