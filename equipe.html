@@ -348,7 +348,7 @@ html.curating .ord-tools{display:flex}html.curating .card-arrow{display:none}
 html.curating .card{cursor:grab}html.curating .card.dragging{opacity:.35;cursor:grabbing}
 html.curating .card.drop-before{box-shadow:-5px 0 0 var(--y)}html.curating .card.drop-after{box-shadow:5px 0 0 var(--y)}
 html.curating .cur-tog{right:18px;top:auto;bottom:18px}
-</style><script src="tour-steps.js?v=20261231r"></script><script src="tour.js?v=20261231r"></script>
+</style><script src="tour-steps.js?v=20261231s"></script><script src="tour.js?v=20261231s"></script>
 </head>
 <body>
 <main id="login" class="login"><img class="logo-img" src="assets/logo-boha.png" alt="Boha Fitness"><p>Área interna da equipe</p><form id="form"><div id="nameWrap" hidden><label for="fullName">Seu nome</label><input id="fullName" type="text" autocomplete="name" maxlength="60" placeholder="Como você quer ser chamado(a)"></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" minlength="10" required><button class="primary" id="enter" type="submit">Entrar</button><button id="register" type="button">Criar meu primeiro acesso</button><button id="backToLogin" type="button" class="linkish" hidden>Já tenho acesso — entrar</button></form><p id="message" role="status" aria-live="polite"></p><p class="hint">O acesso depende da autorização da gestão. No primeiro acesso, confirme o e-mail recebido.</p></main>
@@ -469,6 +469,10 @@ const ICONS={
  arrow:svg('<path d="M5 12h14M13 6l6 6-6 6"/>',16),
  clock:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',16),
  cursor:svg('<path d="M5 3l6.5 17 2.4-7.1L21 10.5z"/>',26),
+ report:svg('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3h6v3H9zM8.5 11h7M8.5 15h5"/>'),
+ podium:svg('<path d="M4 20V12h4v8M10 20V6h4v14M16 20v-9h4v9M3 20h18"/>'),
+ agenda:svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M9 15.5l2 2 4-4"/>'),
+ radar:svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-4"/>'),
  sort:svg('<path d="M7 4v16M7 4L3.5 7.5M7 4l3.5 3.5M17 20V4M17 20l-3.5-3.5M17 20l3.5-3.5"/>'),
  key:svg('<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M18 5l2 2"/>'),
  check:svg('<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12.5l3 3 5-6"/>'),
@@ -560,13 +564,25 @@ const MODULES=[
  {key:'acessos',status:'live',adminOnly:true,icon:'key',tag:'Administração',title:'Gestão de acessos',visual:'access',
   desc:'Libere, ajuste ou remova o acesso de cada pessoa da equipe — só administradores veem esta área.',
   features:['Liberar acesso com nome, e-mail e perfil','Convite pronto pra mandar no WhatsApp','Trocar perfil ou remover acesso na hora']},
+ {key:'relatorio',status:'live',src:'sistema/relatorio.html',icon:'report',tag:'Recepção',title:'Relatório diário',visual:'rd',
+  desc:'Registre no dia os contratos vendidos, as avaliações vendidas e as indicações. As colegas da unidade acompanham, mas só você edita os seus.',
+  features:['Contratos, avaliações e indicações do dia','Nome, ID, telefone e por onde conheceu','Colegas veem os registros umas das outras']},
+ {key:'agenda',status:'live',src:'sistema/agenda.html',icon:'agenda',tag:'Recepção',title:'Agendamentos',visual:'ag',
+  desc:'O calendário do mês com quem vai à unidade, o horário e a etiqueta de quem agendou. Todos veem, cada um edita o seu.',
+  features:['Calendário do mês, como o editorial','Etiqueta de cor de cada consultora','Marque compareceu, faltou ou cancelou']},
+ {key:'relcentral',status:'live',src:'sistema/relcentral.html',icon:'podium',tag:'Gestão',title:'Central de relatórios',visual:'rdc',
+  desc:'Quanto cada recepcionista da sua unidade registrou no dia, na semana e no mês, com ranking inteligente da equipe.',
+  features:['Contratos, avaliações e indicações por pessoa','Ranking com posição, pontos e variação','Por onde conhecem a Boha e motivos de parar']},
+ {key:'agcentral',status:'live',src:'sistema/agcentral.html',icon:'radar',tag:'Gestão',title:'Central de agendamentos',visual:'agc',
+  desc:'Veja todos os agendamentos da unidade por consultora, o comparecimento e o que ficou sem marcar presença.',
+  features:['Agendados, compareceram e faltaram','Taxa de comparecimento por consultora','Lista do que falta marcar presença']},
  {key:'ordem',status:'live',adminOnly:true,src:'sistema/ordem.html',icon:'sort',tag:'Administração',title:'Ordem dos módulos',visual:'ord',
   desc:'Defina em uma tela só a sequência dos cartões e quais ficam à vista em cada perfil. Só administradores veem esta área.',
   features:['Todos os perfis lado a lado','Arraste para mudar a ordem','Escolha o que fica à vista e o que fica escondido']}
 ];
 const ROLE_LABEL={admin:'Administrador',dono:'Dono',gerente:'Gerente',marketing:'Marketing',recepcao:'Recepção',editor:'Editor (antigo)',viewer:'Visualizador (antigo)'};
 const ROLES=[['gerente','Gerente','Permissões configuráveis'],['dono','Dono','Permissões configuráveis'],['marketing','Marketing','Permissões configuráveis'],['recepcao','Recepção','Permissões configuráveis'],['admin','Administrador','Todos os módulos e Gestão de acessos']];
-let ROLE_MODULES={admin:null,dono:['hierarquia','resultados','compras','solicitacoes','acervo','manuais','adm','reunioes'],gerente:['hierarquia','resultados','compras','checklist','mural','instagram','campanhas','escalas','rotina','central','artes','solicitacoes','acervo','talentos','funcionarios','manuais','adm','reunioes'],marketing:['marketing','mural','instagram','campanhas','compras','escalas','rotina','solicitacoes','acervo','mapas','manuais','adm'],recepcao:['hierarquia','checklist','manuais','rotina','central','solicitacoes','acervo','artes','adm'],editor:['hierarquia','compras','checklist','manuais','adm'],viewer:['hierarquia','compras','checklist','manuais','adm']};
+let ROLE_MODULES={admin:null,dono:['hierarquia','resultados','compras','solicitacoes','acervo','manuais','adm','reunioes'],gerente:['hierarquia','resultados','compras','checklist','mural','instagram','campanhas','escalas','rotina','central','artes','solicitacoes','acervo','talentos','funcionarios','manuais','adm','reunioes','relcentral','agcentral','agenda'],marketing:['marketing','mural','instagram','campanhas','compras','escalas','rotina','solicitacoes','acervo','mapas','manuais','adm'],recepcao:['hierarquia','checklist','manuais','rotina','central','solicitacoes','acervo','artes','adm','relatorio','agenda'],editor:['hierarquia','compras','checklist','manuais','adm'],viewer:['hierarquia','compras','checklist','manuais','adm']};
 const effectiveRole=()=>previewRole||profile?.role;
 const UNIT_NAMES={cb:'Casa Branca',te:'Santa Tereza',ma:'Macedônia'},SCOPED_ROLES=['gerente','recepcao'],MULTI_ROLES=['gerente','dono','marketing'];
 let previewUnit='cb',activeUnit=null;
@@ -608,7 +624,7 @@ function saveOrder(){
  ordTimer=setTimeout(async()=>{try{await client.from('boha_user_prefs').upsert({email:String(profile.email).toLowerCase(),module_order:orderPref,updated_at:new Date().toISOString()})}catch{}},500);
 }
 // Ordem padrão de cada perfil (vale até a pessoa organizar do jeito dela).
-const ROLE_ORDER={recepcao:['rotina','central','acervo','manuais','artes','solicitacoes','adm']};
+const ROLE_ORDER={recepcao:['rotina','central','relatorio','agenda','acervo','manuais','artes','solicitacoes','adm']};
 function orderedModules(){
  const base=visibleModules().sort((a,b)=>a.key==='checklist'?-1:b.key==='checklist'?1:0);
  // ordem pessoal só vale na visão do próprio usuário; ao editar/ver outro perfil vale a ordem padrão daquele perfil
@@ -752,6 +768,26 @@ const VISUALS={
   return `<div class="vz-head"><span>Financeiro · ADM · RH</span><b>${k.staff?'painel':'meus pedidos'}</b></div><div style="display:flex;gap:8px">${rows.map(r=>box(r[1],r[0],r[2])).join('')}</div>`;
  },
  ord(){return '<div class="vz-head"><span>Perfis</span><b>5</b></div>'+['Recepção','Marketing','Gerente','Dono','Administrador'].map((n,i)=>`<div class="mrow" style="animation-delay:${i*60}ms"><span><b>${n}</b><small>ordem e áreas à vista</small></span></div>`).join('')},
+ rd(){
+  const k=stats.rd;
+  if(!k)return '<div class="vz-head"><span>Relatório de hoje</span><b>carregando…</b></div>';
+  return `<div class="vz-head"><span>Relatório de hoje</span><b>${k.team} registro${k.team===1?'':'s'}</b></div>`+[['Contratos',k.c],['Avaliações',k.a],['Indicações',k.i]].map(([n,v],i)=>`<div class="mrow" style="animation-delay:${i*70}ms"><div><b>${n}</b><span>na unidade, hoje</span></div><b style="font-size:20px">${v}</b></div>`).join('')+`<p style="margin:10px 0 0;color:var(--muted);font-size:12px">Você registrou ${k.me} hoje.</p>`;
+ },
+ rdc(){
+  const k=stats.rd;
+  if(!k)return '<div class="vz-head"><span>Equipe hoje</span><b>carregando…</b></div>';
+  return `<div class="vz-head"><span>Equipe hoje</span><b>${k.team} registro${k.team===1?'':'s'}</b></div>`+[['Contratos',k.c],['Avaliações',k.a],['Indicações',k.i]].map(([n,v],i)=>`<div class="mrow" style="animation-delay:${i*70}ms"><div><b>${n}</b><span>de toda a recepção</span></div><b style="font-size:20px">${v}</b></div>`).join('');
+ },
+ ag(){
+  const k=stats.ag;
+  if(!k)return '<div class="vz-head"><span>Agenda de hoje</span><b>carregando…</b></div>';
+  return `<div class="vz-head"><span>Agenda de hoje</span><b>${k.today} agendado${k.today===1?'':'s'}</b></div><p style="margin:15px 0 0;color:var(--muted);font-size:13px">${k.next?'Próximo: '+k.next:'Nenhum agendamento pela frente nos próximos dias.'}</p>`;
+ },
+ agc(){
+  const k=stats.ag;
+  if(!k)return '<div class="vz-head"><span>Agendamentos</span><b>carregando…</b></div>';
+  return `<div class="vz-head"><span>Agendamentos</span><b class="${k.pend?'hot':''}">${k.pend?k.pend+' sem marcar':'tudo marcado'}</b></div><p style="margin:15px 0 0;color:var(--muted);font-size:13px">${k.today} agendado${k.today===1?'':'s'} para hoje.</p>`;
+ },
  reu(){
   const k=stats.reu;
   if(!k)return '<div class="vz-head"><span>Reuniões</span><b>carregando…</b></div>';
@@ -904,7 +940,7 @@ function renderRoleSwitch(){
 }
 // Áreas que ficam sempre à vista em cada perfil. As outras só aparecem no botão "Mostrar outras áreas".
 // Perfis que não estão aqui veem tudo, como antes.
-const PRIMARY={marketing:['solicitacoes','checklist','acervo','instagram','calendario'],gerente:['checklist','rotina','central','escalas','solicitacoes','adm','reunioes']};
+const PRIMARY={marketing:['solicitacoes','checklist','acervo','instagram','calendario'],gerente:['checklist','rotina','central','escalas','solicitacoes','adm','reunioes','relcentral','agcentral']};
 let showMore=false;
 let roleOrder={},roleHidden={},curating=false,curDraft=new Set(),curRole=null;
 // áreas escondidas do perfil: o que o administrador salvou; sem isso, o padrão do sistema (PRIMARY); senão, nada escondido
@@ -1006,6 +1042,10 @@ function metaText(m){
  if(m.key==='talentos'){const k=stats.tal;if(!k)return 'Abrir módulo';if(k.novos)return `${k.novos} candidato${k.novos===1?'':'s'} novo${k.novos===1?'':'s'}`;return k.total?`${k.total} no banco`:'Nenhum candidato ainda'}
  if(m.key==='acervo'){const k=stats.acv;if(!k)return 'Abrir módulo';if(k.newWeek)return `${k.newWeek} novo${k.newWeek===1?'':'s'} esta semana`;if(k.team&&k.drafts)return `${k.drafts} rascunho${k.drafts===1?'':'s'}`;return k.month?`${k.month} em ${k.monthName}`:'Nada neste mês ainda'}
  if(m.key==='adm'){const k=stats.adm;if(!k)return 'Abrir módulo';if(k.staff)return k.novas?`${k.novas} nova${k.novas===1?'':'s'}`+(k.late?` · ${k.late} atrasada${k.late===1?'':'s'}`:''):(k.open?`${k.open} em atendimento`:'Nada pendente');return k.unread?`${k.unread} resposta${k.unread===1?'':'s'} nova${k.unread===1?'':'s'}`:(k.open?`${k.open} em aberto`:'Peça ao Financeiro, ADM ou RH')}
+ if(m.key==='relatorio'){const k=stats.rd;if(!k)return 'Abrir módulo';return k.me?`Hoje você registrou ${k.me} · equipe ${k.team}`:(k.team?`Equipe: ${k.team} hoje · você ainda não registrou`:'Nada registrado hoje')}
+ if(m.key==='relcentral'){const k=stats.rd;if(!k)return 'Abrir módulo';return k.team?`${k.team} registro${k.team===1?'':'s'} da equipe hoje`:'Nada registrado hoje'}
+ if(m.key==='agenda'){const k=stats.ag;if(!k)return 'Abrir módulo';return k.today?`${k.today} agendado${k.today===1?'':'s'} hoje`:'Nenhum agendamento hoje'}
+ if(m.key==='agcentral'){const k=stats.ag;if(!k)return 'Abrir módulo';return k.pend?`${k.pend} sem marcar presença`:`${k.today} agendado${k.today===1?'':'s'} hoje`}
  if(m.key==='reunioes'){const k=stats.reu;if(!k)return 'Abrir módulo';return k.next?`Próxima: ${k.when}`:'Nenhuma reunião marcada'}
  if(m.key==='solicitacoes'){const k=stats.sol;if(!k)return 'Abrir módulo';if(k.team)return k.novas?`${k.novas} nova${k.novas===1?'':'s'}`+(k.late?` · ${k.late} atrasada${k.late===1?'':'s'}`:''):(k.open?`${k.open} em atendimento`:'Nada pendente');return k.unread?`${k.unread} resposta${k.unread===1?'':'s'} nova${k.unread===1?'':'s'}`:(k.open?`${k.open} em aberto`:'Nenhum pedido em aberto')}
  if(m.key==='artes'){const k=stats.arte;if(!k)return 'Abrir módulo';return k.left===0?'Limite de hoje atingido':`${k.left} de ${k.lim} artes disponíveis hoje`}
@@ -1026,6 +1066,7 @@ function pendingOf(key){
   case 'talentos':{const k=stats.tal;return k?{n:n(k.novos),t:n(k.novos)+' candidato(s) novo(s)'}:null}
   case 'acessos':{const k=stats.access;return k?{n:n(k.requests),t:n(k.requests)+' pedido(s) de acesso'}:null}
   case 'instagram':{const k=stats.insta;return k?{n:k.late.length,t:'Falta registrar: '+k.late.join(', ')}:null}
+  case 'agcentral':{const k=stats.ag;return k?{n:n(k.pend),t:n(k.pend)+' agendamento(s) sem marcar presença'}:null}
   case 'reunioes':{const k=stats.reu;return k&&k.hot?{n:1,t:'Reunião '+k.when}:null}
   case 'adm':case 'solicitacoes':{const k=stats[key==='adm'?'adm':'sol'];if(!k)return null;
    // só quem atende (equipe de marketing / equipe do ADM) recebe o aviso; quem só pede não é sinalizado
@@ -1056,7 +1097,7 @@ async function loadStats(){
   const {count,error}=await client.from('boha_members').select('id',{count:'exact',head:true});
   if(!error&&typeof count==='number'){stats.members=count;refreshMeta('hierarquia')}
  }catch{}
- loadTasks();loadReqStats();loadMuralStats();loadInstaStats();loadCampStats();loadEscStats();loadRotStats();loadArtStats();loadSolStats();loadAcvStats();loadTalStats();loadMapStats();loadCenStats();loadAdmStats();loadReuStats();
+ loadTasks();loadReqStats();loadMuralStats();loadInstaStats();loadCampStats();loadEscStats();loadRotStats();loadArtStats();loadSolStats();loadAcvStats();loadTalStats();loadMapStats();loadCenStats();loadAdmStats();loadReuStats();loadRdStats();loadAgStats();
  if(profile?.role!=='admin')return;
  loadEvoStats();
  try{
@@ -1209,6 +1250,28 @@ async function loadCampStats(){
 const igAdd=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*864e5).toISOString().slice(0,10);
 const igSince=d=>(new Date(d+'T12:00:00Z').getUTCDay()-5+7)%7;
 const igSlot=d=>{const p=igSince(d);return p<=3?igAdd(d,-p):igAdd(d,7-p)};
+async function loadRdStats(){
+ if(!profile||!(canModule('relatorio')||canModule('relcentral')))return;
+ try{
+  const t=new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date()),me=String(profile.email||'').toLowerCase();
+  const {data,error}=await client.from('boha_rd_entries').select('kind,created_by').eq('entry_date',t).limit(3000);
+  if(error||!Array.isArray(data))return;
+  const n=k=>data.filter(r=>r.kind===k).length;
+  stats.rd={me:data.filter(r=>r.created_by===me).length,team:data.length,c:n('contrato'),a:n('avaliacao'),i:n('indicacao')};
+  refreshMeta('relatorio');refreshMeta('relcentral');
+ }catch{}
+}
+async function loadAgStats(){
+ if(!profile||!(canModule('agenda')||canModule('agcentral')))return;
+ try{
+  const t=new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date()),add=(d,k)=>new Date(Date.parse(d+'T12:00:00Z')+k*864e5).toISOString().slice(0,10);
+  const {data,error}=await client.from('boha_ag_appointments').select('appt_date,appt_time,name,status').gte('appt_date',add(t,-30)).lte('appt_date',add(t,30)).order('appt_date').order('appt_time').limit(3000);
+  if(error||!Array.isArray(data))return;
+  const live=data.filter(r=>r.status!=='cancelado'),nxt=live.find(r=>r.appt_date>t||(r.appt_date===t&&r.status==='agendado'));
+  stats.ag={today:live.filter(r=>r.appt_date===t).length,pend:data.filter(r=>r.appt_date<t&&r.status==='agendado').length,next:nxt?(nxt.appt_date===t?'hoje':nxt.appt_date.slice(8)+'/'+nxt.appt_date.slice(5,7))+' às '+String(nxt.appt_time).slice(0,5):null};
+  refreshMeta('agenda');refreshMeta('agcentral');
+ }catch{}
+}
 async function loadInstaStats(){
  if(!profile||!canModule('instagram'))return;
  try{
@@ -1287,7 +1350,7 @@ function startReminders(){
  clearInterval(remTimer);remTimer=setInterval(()=>{checkReminders();if(Date.now()-startReminders.last>3e5){startReminders.last=Date.now();loadTasks();loadNotices()}},20000);startReminders.last=Date.now();
  if('serviceWorker' in navigator)navigator.serviceWorker.register('sistema/sw.js').then(r=>{swReg=r}).catch(()=>{});
 }
-window.addEventListener('focus',()=>{if(profile){loadTasks();loadNotices();loadReqStats();loadMuralStats();loadInstaStats();loadCampStats();loadEscStats();loadRotStats();loadArtStats();loadSolStats();loadAcvStats();loadTalStats();loadMapStats();loadCenStats()}});
+window.addEventListener('focus',()=>{if(profile){loadTasks();loadNotices();loadReqStats();loadMuralStats();loadInstaStats();loadCampStats();loadEscStats();loadRotStats();loadArtStats();loadSolStats();loadAcvStats();loadTalStats();loadMapStats();loadCenStats();loadAdmStats();loadReuStats();loadRdStats();loadAgStats()}});
 let notices=[],seenAt=null,npOpen=false,npSeenRef=null,npCompose=false,lastBell=0,npAnchor=null;
 const NI={
  clock:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',17),
@@ -1594,7 +1657,7 @@ async function route(){
  hidePop();
  const key=location.hash.slice(1);
  const m=visibleModules().find(x=>x.key===key&&x.status==='live');
- if(!m){currentView=null;if(window.BohaTour)window.BohaTour.stop();el('workspace').hidden=true;el('accessView').hidden=true;setFrame();el('hub').hidden=false;tick();startHubTour();if(accData.length){stats.access=accessSummary(accData);refreshMeta('acessos')}loadTasks();loadReqStats();loadMuralStats();loadInstaStats();loadCampStats();loadEscStats();loadRotStats();loadArtStats();loadSolStats();loadAcvStats();loadTalStats();loadMapStats();loadCenStats();loadAdmStats();loadReuStats();return}
+ if(!m){currentView=null;if(window.BohaTour)window.BohaTour.stop();el('workspace').hidden=true;el('accessView').hidden=true;setFrame();el('hub').hidden=false;tick();startHubTour();if(accData.length){stats.access=accessSummary(accData);refreshMeta('acessos')}loadTasks();loadReqStats();loadMuralStats();loadInstaStats();loadCampStats();loadEscStats();loadRotStats();loadArtStats();loadSolStats();loadAcvStats();loadTalStats();loadMapStats();loadCenStats();loadAdmStats();loadReuStats();loadRdStats();loadAgStats();return}
  if(currentView===key)return;
  currentView=key;if(window.BohaTour)window.BohaTour.stop();
  if(m.key==='acessos'){el('hub').hidden=true;el('workspace').hidden=true;setFrame();el('accessView').hidden=false;window.scrollTo(0,0);loadAccess();return}

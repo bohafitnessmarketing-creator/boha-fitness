@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>BOHA · Agendamentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="rd.css?v=20261239">
+<style>
+.page{max-width:1320px}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;margin-top:16px;align-items:start}
+.cal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted);text-align:center;padding:4px 0;text-transform:uppercase}
+.day{min-height:112px;background:#111;border:1px solid #1f1f1f;border-radius:10px;padding:5px;cursor:pointer;display:flex;flex-direction:column;gap:3px;text-align:left;min-width:0}
+.day:hover{border-color:#444}
+.day.out{opacity:.38}.day.today{border-color:var(--y);background:#15150c}.day.sel{outline:2px solid var(--y);outline-offset:-2px}
+.day .n{font-size:12.5px;font-weight:800;color:#cfcfcf;display:flex;justify-content:space-between;align-items:center}
+.day.today .n span{background:var(--y);color:#111;border-radius:99px;padding:0 7px}
+.day .n em{font-style:normal;font-size:10.5px;color:var(--muted);font-weight:700}
+.chipa{display:block;width:100%;font-size:11.5px;line-height:1.25;border-radius:6px;padding:3px 6px;background:var(--c);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.chipa.done{opacity:.6;text-decoration:none}.chipa.cancel{opacity:.4;text-decoration:line-through}.chipa.miss{outline:1px solid var(--bad)}
+.more{font-size:11px;color:var(--muted);padding:0 4px}
+.side{display:grid;gap:12px;position:sticky;top:10px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}.box h3{margin:0 0 4px;font-size:24px;text-transform:uppercase}
+.ap{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:10px 12px;display:grid;gap:5px;margin-top:8px}
+.ap .t{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ap .hr{font-family:Anton,Impact,sans-serif;font-size:22px;line-height:1}
+.ap .nm{font-weight:800}.ap small{color:var(--muted)}
+.ap .st{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px}
+.leg{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.leg button{border:2px solid transparent;border-radius:99px;padding:0;background:none}.leg button[aria-pressed="true"]{border-color:#fff}
+.leg .all{font-size:12.5px;font-weight:700;color:var(--muted);border:1px solid var(--line2);border-radius:99px;padding:4px 11px}.leg .all[aria-pressed="true"]{background:var(--y);color:#111;border-color:var(--y)}
+@media (max-width:980px){.lay{grid-template-columns:1fr}.side{position:static}}
+@media (max-width:640px){.day{min-height:62px;padding:3px}.chipa{font-size:0;padding:0;height:6px;border-radius:99px}.day .n em{display:none}.grid{gap:2px}}
+</style></head><body>
+<div class="page" id="page"><div class="state">Carregando…</div></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"><form class="fm" id="form" novalidate></form></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="rd-common.js?v=20261239"></script>
+<script>
+'use strict';
+const {CTX,$,esc,today,addDays,dm,MNAME,WDS,cap,UNITS,tagOf,tagHTML,toast,digits,waLink}=RD;
+let S={unit:null,month:today().slice(0,8)+'01',sel:today(),who:'all'},ROWS=[],TEAM=[],ME='',ROLE='',editing=null;
+const STAT={agendado:['Agendado','y'],compareceu:['Compareceu','g'],faltou:['Faltou','r'],cancelado:['Cancelado','']};
+const person=e=>TEAM.find(t=>t.email===e)||{email:e,name:''};
+const canEdit=r=>ROLE==='gerente'||ROLE==='admin'||r.created_by===ME||r.consultant_email===ME;
+const hm=t=>String(t).slice(0,5);
+function gridRange(){
+ const a=S.month,w=(RD.dowOf(a)+6)%7,s=addDays(a,-w),y=+a.slice(0,4),m=+a.slice(5,7),last=new Date(Date.UTC(y,m,0)).getUTCDate(),e=a.slice(0,8)+String(last).padStart(2,'0'),we=(RD.dowOf(e)+6)%7;
+ return {a:s,b:addDays(e,6-we)};
+}
+async function loadTeam(){try{TEAM=await RD.team(S.unit)}catch{TEAM=[]}}
+async function load(){
+ const g=gridRange();
+ const {data,error}=await CTX.client.from('boha_ag_appointments').select('*').eq('unit',S.unit).gte('appt_date',g.a).lte('appt_date',g.b).order('appt_date').order('appt_time').limit(3000);
+ if(error)throw error;ROWS=data||[];
+}
+async function reload(){try{await load();render()}catch{$('page').innerHTML='<div class="state">Não foi possível carregar. Atualize a página.</div>'}}
+const vis=()=>ROWS.filter(r=>S.who==='all'||r.consultant_email===S.who);
+function head(){
+ const us=RD.myUnits();
+ const tabs=us.length>1?`<div class="seg" role="group" aria-label="Unidade">${us.map(u=>`<button data-unit="${u}" aria-pressed="${S.unit===u}">${UNITS[u]}</button>`).join('')}</div>`:'';
+ return `<header class="hd"><div><p class="eyebrow">Operação · ${esc(UNITS[S.unit])}</p><h1 class="display">Agendamentos</h1><p class="sub">O calendário do mês com todos os agendamentos da unidade. Cada consultora tem a sua etiqueta de cor. Todo mundo vê todos, mas só edita o que agendou.</p></div><div class="acts"><button class="btn-g" data-mytag>🏷 Minha etiqueta</button><button class="btn-y" data-new="${S.sel}">+ Agendar</button></div></header>
+ <div class="bar">${tabs}<div class="nav"><button class="arrow" data-nav="-1" aria-label="Mês anterior">‹</button><b>${cap(MNAME[+S.month.slice(5,7)-1])} ${S.month.slice(0,4)}</b><button class="arrow" data-nav="1" aria-label="Próximo mês">›</button><button class="btn-g sm" data-today>Hoje</button></div></div>
+ <div class="leg" role="group" aria-label="Filtrar por consultora"><button class="all" data-who="all" aria-pressed="${S.who==='all'}">Todas</button>${TEAM.map(t=>`<button data-who="${esc(t.email)}" aria-pressed="${S.who===t.email}" title="${esc(t.name)}">${tagHTML(t)}</button>`).join('')}</div>`;
+}
+function calendar(){
+ const g=gridRange(),t=today(),by={};vis().forEach(r=>(by[r.appt_date]=by[r.appt_date]||[]).push(r));
+ let h=`<div class="grid">${WDS.map((d,i)=>`<div class="dow">${WDS[(i+1)%7]}</div>`).join('')}`;
+ for(let d=g.a;d<=g.b;d=addDays(d,1)){
+  const l=by[d]||[],act=l.filter(r=>r.status!=='cancelado').length,out=d.slice(0,7)!==S.month.slice(0,7);
+  h+=`<button type="button" class="day${out?' out':''}${d===t?' today':''}${d===S.sel?' sel':''}" data-day="${d}" aria-label="${dm(d)}: ${act} agendamento${act===1?'':'s'}"><span class="n"><span>${+d.slice(8)}</span>${act?`<em>${act}</em>`:''}</span>`+
+   l.slice(0,3).map(r=>{const p=person(r.consultant_email),c=tagOf({...p,name:p.name||r.consultant_name}).color;return `<span class="chipa${r.status==='compareceu'?' done':''}${r.status==='cancelado'?' cancel':''}${r.status==='faltou'?' miss':''}" style="--c:${esc(c)}">${hm(r.appt_time)} ${esc(RD.first(r.name))}</span>`}).join('')+(l.length>3?`<span class="more">+${l.length-3}</span>`:'')+`</button>`;
+ }
+ h+='</div>';
+ return `<div class="cal">${h}</div>`;
+}
+function apCard(r){
+ const p=person(r.consultant_email),c=tagOf({...p,name:p.name||r.consultant_name}).color,ed=canEdit(r),st=STAT[r.status]||STAT.agendado;
+ return `<article class="ap" style="--c:${esc(c)}"><div class="t"><span class="hr">${hm(r.appt_time)}</span><span class="nm">${esc(r.name)}</span>${tagHTML({...p,name:p.name||r.consultant_name})}<span class="pill ${st[1]}">${st[0]}</span></div>
+ <small>${waLink(r.phone)?`<a href="${esc(waLink(r.phone))}" target="_blank" rel="noopener" style="color:var(--y)">${esc(r.phone)}</a>`:esc(r.phone)}${r.note?' · '+esc(r.note):''}</small>
+ ${ed?`<div class="st"><button class="btn-g sm" data-st="compareceu" data-id="${r.id}">Compareceu</button><button class="btn-g sm" data-st="faltou" data-id="${r.id}">Faltou</button><button class="btn-g sm" data-st="cancelado" data-id="${r.id}">Cancelar</button><button class="btn-g sm" data-edit="${r.id}">Editar</button><button class="btn-g sm danger" data-del="${r.id}">Excluir</button></div>`:'<small style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700">só leitura</small>'}</article>`;
+}
+function side(){
+ const l=vis().filter(r=>r.appt_date===S.sel),act=l.filter(r=>r.status!=='cancelado').length;
+ return `<aside class="side"><div class="box"><h3 class="display">${cap(RD.WD[RD.dowOf(S.sel)])}, ${dm(S.sel)}</h3><small style="color:var(--muted)">${act} agendamento${act===1?'':'s'}${S.sel===today()?' · hoje':''}</small>
+ ${l.map(apCard).join('')||'<div class="empty">Nada agendado neste dia.</div>'}<div style="margin-top:10px"><button class="btn-y" data-new="${S.sel}" style="width:100%">+ Agendar neste dia</button></div></div></aside>`;
+}
+function render(){$('page').innerHTML=head()+`<div class="lay"><div>${calendar()}</div>${side()}</div>`}
+
+/* ---------- formulário ---------- */
+function openForm(date,row){
+ editing=row||null;
+ const t=today(),d0=row?row.appt_date:(date||t);
+ const meT=TEAM.find(x=>x.email===ME)?ME:(TEAM[0]&&TEAM[0].email)||ME;
+ const cons=row?row.consultant_email:meT;
+ $('form').innerHTML=`<h2 class="display" id="dlgTitle">${row?'Corrigir agendamento':'Novo agendamento'}</h2>
+ <div class="row"><label class="full">Nome da pessoa<input class="inp" id="f_name" autocomplete="off" value="${esc(row?.name||'')}"></label>
+ <label>Telefone<input class="inp" id="f_phone" inputmode="tel" autocomplete="off" placeholder="(35) 99999-0000" value="${esc(row?.phone||'')}"></label>
+ <label>Consultora que agendou<small>Sua etiqueta já vem marcada</small><select class="inp" id="f_cons">${TEAM.map(t=>`<option value="${esc(t.email)}"${t.email===cons?' selected':''}>${esc(tagOf(t).label)}${t.name&&tagOf(t).label!==RD.first(t.name)?' · '+esc(RD.first(t.name)):''}</option>`).join('')}</select></label>
+ <label>Dia<input class="inp" type="date" id="f_date" value="${d0}"></label><label>Horário<input class="inp" type="time" id="f_time" value="${row?hm(row.appt_time):''}"></label>
+ <label class="full">Observação<small>Opcional. Ex.: aula experimental, avaliação, visita</small><input class="inp" id="f_note" maxlength="200" autocomplete="off" value="${esc(row?.note||'')}"></label>
+ ${row?`<label class="full">Situação<select class="inp" id="f_st">${Object.entries(STAT).map(([k,v])=>`<option value="${k}"${row.status===k?' selected':''}>${v[0]}</option>`).join('')}</select></label>`:''}</div>
+ <p class="err" id="f_err" role="alert"></p><div class="foot"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn-g" id="f_cancel">Cancelar</button><button type="submit" class="btn-y" id="f_save">Salvar</button></span></div>`;
+ $('f_cancel').onclick=()=>$('dlg').close();
+ $('dlg').showModal();$('dlg').scrollTop=0;setTimeout(()=>$('f_name').focus(),30);
+}
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+$('form').addEventListener('submit',async e=>{
+ e.preventDefault();const err=m=>{$('f_err').textContent=m};
+ const p={unit:S.unit,name:$('f_name').value.trim(),phone:$('f_phone').value.trim(),appt_date:$('f_date').value,appt_time:$('f_time').value,consultant_email:$('f_cons').value,note:$('f_note').value.trim()};
+ if(editing){p.id=editing.id;p.status=$('f_st').value}
+ if(!p.name)return err('Informe o nome.');if(digits(p.phone).length<8)return err('Informe o telefone com DDD.');
+ if(!p.appt_date)return err('Escolha o dia.');if(!p.appt_time)return err('Escolha o horário.');
+ const btn=$('f_save');btn.disabled=true;
+ try{
+  const {error}=await CTX.client.rpc('boha_ag_save',{p});
+  if(error){err(error.message&&error.message.length<160?error.message:'Não foi possível salvar.');return}
+  $('dlg').close();S.sel=p.appt_date;S.month=p.appt_date.slice(0,8)+'01';await reload();toast('Agendamento salvo.');
+ }catch{err('Falha de conexão. Tente de novo.')}finally{btn.disabled=false}
+});
+async function setStatus(r,st){
+ const p={id:r.id,appt_date:r.appt_date,appt_time:hm(r.appt_time),name:r.name,phone:r.phone,consultant_email:r.consultant_email,note:r.note,status:st};
+ const {error}=await CTX.client.rpc('boha_ag_save',{p});if(error){toast('Não foi possível atualizar.');return}await reload();
+}
+document.addEventListener('click',async e=>{
+ const t=e.target;let b;
+ if(b=t.closest('[data-unit]')){S.unit=b.dataset.unit;S.who='all';await loadTeam();await reload();return}
+ if(b=t.closest('[data-nav]')){S.month=RD.shift('month',S.month,+b.dataset.nav);S.sel=S.month;await reload();return}
+ if(t.closest('[data-today]')){S.month=today().slice(0,8)+'01';S.sel=today();await reload();return}
+ if(b=t.closest('[data-who]')){S.who=b.dataset.who;render();return}
+ if(b=t.closest('.day[data-day]')){S.sel=b.dataset.day;if(S.sel.slice(0,7)!==S.month.slice(0,7)){S.month=S.sel.slice(0,8)+'01';await reload()}else render();return}
+ if(b=t.closest('[data-new]')){openForm(b.dataset.new);return}
+ if(b=t.closest('[data-edit]')){const r=ROWS.find(x=>x.id===b.dataset.edit);if(r)openForm(null,r);return}
+ if(b=t.closest('[data-st]')){const r=ROWS.find(x=>x.id===b.dataset.id);if(r)await setStatus(r,b.dataset.st);return}
+ if(b=t.closest('[data-del]')){const r=ROWS.find(x=>x.id===b.dataset.del);if(!r||!confirm(`Excluir o agendamento de ${r.name}?`))return;const {error}=await CTX.client.rpc('boha_ag_delete',{p_id:r.id});if(error){toast('Não foi possível excluir.');return}await reload();toast('Agendamento excluído.');return}
+ if(t.closest('[data-mytag]')){const me=TEAM.find(x=>x.email===ME)||{email:ME,name:CTX.profile.name};RD.editTag(me,async()=>{await loadTeam();render()});return}
+});
+window.bohaReload=()=>{if(!$('dlg').open)reload()};
+(async()=>{
+ if(!CTX||!CTX.client){$('page').innerHTML='<div class="state">Abra este módulo pelo <a href="../equipe.html#agenda" style="color:var(--y)">sistema interno da Boha</a>.</div>';return}
+ if(CTX.canModule&&!CTX.canModule('agenda')){$('page').innerHTML='<div class="state">Este módulo não está liberado para o seu perfil.</div>';return}
+ ME=String(CTX.profile.email||'').toLowerCase();ROLE=CTX.profile.role;
+ const us=RD.myUnits();S.unit=(CTX.profile.unit&&us.includes(CTX.profile.unit))?CTX.profile.unit:us[0];
+ try{await loadTeam();await load();render()}catch{$('page').innerHTML='<div class="state">Não foi possível carregar os dados. Atualize a página.</div>'}
+})();
+</script><script src="../tour-steps.js?v=20261231s"></script><script src="../tour.js?v=20261231s"></script>
+</body></html>

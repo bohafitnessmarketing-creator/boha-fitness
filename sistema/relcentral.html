@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>BOHA · Central de relatórios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="rd.css?v=20261239">
+</head><body>
+<div class="page" id="page"><div class="state">Carregando…</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="rd-common.js?v=20261239"></script>
+<script>
+'use strict';
+const {CTX,$,esc,today,dm,UNITS,tagOf,tagHTML,toast,waLink}=RD;
+// pontos do ranking geral: contrato vale mais, depois a avaliação, depois cada pessoa indicada
+const W={contrato:5,avaliacao:2,indicado:1};
+let S={unit:null,kind:'day',d:today(),rank:'geral',open:null},CUR=[],PREV=[],TEAM=[];
+const RANKS={geral:['Geral','pontos'],contrato:['Contratos','contratos'],avaliacao:['Avaliações','avaliações'],indicacao:['Indicações','indicados']};
+const byEmail=e=>TEAM.find(t=>t.email===e)||{email:e,name:''};
+
+async function loadTeam(){try{TEAM=await RD.team(S.unit)}catch{TEAM=[]}}
+async function load(){
+ const r=RD.range(S.kind,S.d),pd=RD.shift(S.kind,S.kind==='month'?r.a:S.d,-1),pr=RD.range(S.kind,pd);
+ const {data,error}=await CTX.client.from('boha_rd_entries').select('*').eq('unit',S.unit).gte('entry_date',pr.a).lte('entry_date',r.b).order('created_at').limit(5000);
+ if(error)throw error;
+ CUR=(data||[]).filter(x=>x.entry_date>=r.a&&x.entry_date<=r.b);PREV=(data||[]).filter(x=>x.entry_date>=pr.a&&x.entry_date<=pr.b);
+}
+async function reload(){try{await load();render()}catch{$('page').innerHTML='<div class="state">Não foi possível carregar. Atualize a página.</div>'}}
+
+/* ---------- contas ---------- */
+function tally(rows){
+ const m={};
+ rows.forEach(r=>{const o=m[r.created_by]=m[r.created_by]||{email:r.created_by,name:r.created_by_name,contrato:0,avaliacao:0,indicacao:0,indicados:0,rows:[]};
+  o.rows.push(r);if(r.kind==='contrato')o.contrato++;else if(r.kind==='avaliacao')o.avaliacao++;else{o.indicacao++;o.indicados+=(r.referrals||[]).length}});
+ return m;
+}
+const pts=o=>W.contrato*o.contrato+W.avaliacao*o.avaliacao+W.indicado*o.indicados;
+const val=(o,k)=>k==='geral'?pts(o):k==='indicacao'?o.indicados:o[k];
+function people(){
+ const cur=tally(CUR),prev=tally(PREV),list=[];
+ const seen=new Set();
+ TEAM.filter(t=>t.role==='recepcao').forEach(t=>{seen.add(t.email);list.push({...t,...(cur[t.email]||{contrato:0,avaliacao:0,indicacao:0,indicados:0,rows:[]}),prev:prev[t.email]||null})});
+ Object.keys(cur).filter(e=>!seen.has(e)).forEach(e=>list.push({...byEmail(e),email:e,name:byEmail(e).name||cur[e].name,...cur[e],prev:prev[e]||null}));
+ return list;
+}
+function ranked(list,k){
+ const a=list.map(o=>({o,v:val(o,k),pv:o.prev?val(o.prev,k):0})).sort((x,y)=>y.v-x.v||(x.o.name||'').localeCompare(y.o.name||''));
+ let pos=0,last=null;a.forEach((x,i)=>{if(x.v!==last){pos=i+1;last=x.v}x.pos=pos});return a;
+}
+const delta=(c,p)=>{if(p==null)return '';const d=c-p;return d===0?'<span class="d flat">= igual ao período anterior</span>':`<span class="d ${d>0?'up':'down'}">${d>0?'▲ +':'▼ '}${d} vs anterior</span>`};
+const sumK=(rows,k)=>rows.filter(r=>r.kind===k).length;
+const refsN=rows=>rows.filter(r=>r.kind==='indicacao').reduce((a,r)=>a+(r.referrals||[]).length,0);
+
+/* ---------- tela ---------- */
+function head(){
+ const us=RD.myUnits();
+ const tabs=us.length>1?`<div class="seg" role="group" aria-label="Unidade">${us.map(u=>`<button data-unit="${u}" aria-pressed="${S.unit===u}">${UNITS[u]}</button>`).join('')}</div>`:'';
+ const per=[['day','Dia'],['week','Semana'],['month','Mês']];
+ return `<header class="hd"><div><p class="eyebrow">Gestão · ${esc(UNITS[S.unit])}</p><h1 class="display">Central de relatórios</h1><p class="sub">Quanto cada recepcionista registrou de contratos, avaliações e indicações, com ranking da equipe.</p></div></header>
+ <div class="bar">${tabs}<div class="seg" role="group" aria-label="Período">${per.map(([k,l])=>`<button data-kind="${k}" aria-pressed="${S.kind===k}">${l}</button>`).join('')}</div>
+ <div class="nav"><button class="arrow" data-nav="-1" aria-label="Período anterior">‹</button><b>${esc(RD.rangeLabel(S.kind,S.d))}</b><button class="arrow" data-nav="1" aria-label="Próximo período">›</button><button class="btn-g sm" data-today>Hoje</button></div></div>`;
+}
+function kpis(){
+ const c=sumK(CUR,'contrato'),a=sumK(CUR,'avaliacao'),i=sumK(CUR,'indicacao'),ri=refsN(CUR),re=CUR.filter(r=>r.kind==='contrato'&&r.is_rematricula).length;
+ const kpi=(l,v,sub)=>`<div class="kpi"><span class="l">${l}</span><b>${v}</b><small>${sub}</small></div>`;
+ return `<section class="kpis">`+
+  kpi('Contratos vendidos',c,delta(c,sumK(PREV,'contrato'))+(re?`<br>${re} rematrícula${re===1?'':'s'}`:''))+
+  kpi('Avaliações vendidas',a,delta(a,sumK(PREV,'avaliacao')))+
+  kpi('Indicações',i,`${ri} pessoa${ri===1?'':'s'} indicada${ri===1?'':'s'}<br>${delta(ri,refsN(PREV))}`)+
+  kpi('Pontos da equipe',W.contrato*c+W.avaliacao*a+W.indicado*ri,'contrato '+W.contrato+' · avaliação '+W.avaliacao+' · indicado '+W.indicado)+`</section>`;
+}
+function leaders(list){
+ const out=[];
+ ['contrato','avaliacao','indicacao'].forEach(k=>{const r=ranked(list,k),top=r[0];if(top&&top.v>0){const ls=r.filter(x=>x.pos===1).map(x=>RD.tagOf(x.o).label);out.push(`<b>${esc(ls.join(' e '))}</b> ${ls.length>1?'lideram':'lidera'} em ${RANKS[k][1]} (${top.v})`)}});
+ return out.length?`<p class="hl">⭐ ${out.join(' · ')}</p>`:'';
+}
+function silent(list){
+ if(S.kind!=='day'||S.d>today())return '';
+ const z=list.filter(o=>o.role==='recepcao'&&!o.rows.length);
+ if(!z.length)return '';
+ return `<p class="hl" style="border-color:rgba(255,90,79,.6);background:rgba(255,90,79,.08)">⚠ ${S.d===today()?'Ainda sem nenhum registro hoje':'Sem nenhum registro neste dia'}: ${z.map(o=>tagHTML(o)).join(' ')}</p>`;
+}
+function rankPanel(list){
+ const tabs=Object.entries(RANKS).map(([k,v])=>`<button data-rank="${k}" aria-pressed="${S.rank===k}">${v[0]}</button>`).join('');
+ const r=ranked(list,S.rank),max=Math.max(1,...r.map(x=>x.v));
+ const medal=p=>p===1?'🥇':p===2?'🥈':p===3?'🥉':p;
+ return `<section class="panel"><div class="ph"><div><h2 class="display">Ranking da equipe</h2><p>Quem registrou mais no período. Empates dividem a mesma posição.</p></div></div><div class="seg" role="group" aria-label="Ranking por">${tabs}</div>${leaders(list)}${silent(list)}
+ <div class="rank">${r.map(x=>{const c=tagOf(x.o).color;return `<div class="rk${x.pos===1&&x.v>0?' p1':''}" style="--c:${esc(c)}"><div class="pos">${x.v>0?medal(x.pos):'–'}</div><div>${tagHTML(x.o)} <span style="color:var(--muted);font-size:13px">${esc(x.o.name||'')}</span><div class="bar2"><i style="width:${Math.round(x.v/max*100)}%"></i></div></div><div class="val"><b>${x.v}</b><small>${RANKS[S.rank][1]}</small>${x.pv!=null?delta(x.v,x.pv):''}</div></div>`}).join('')||'<div class="empty">Sem recepcionistas cadastradas nesta unidade.</div>'}</div></section>`;
+}
+function tablePanel(list){
+ const rows=list.slice().sort((a,b)=>pts(b)-pts(a));
+ const tot=rows.reduce((a,o)=>({c:a.c+o.contrato,a:a.a+o.avaliacao,i:a.i+o.indicacao,r:a.r+o.indicados}),{c:0,a:0,i:0,r:0});
+ return `<section class="panel"><div class="ph"><div><h2 class="display">Por recepcionista</h2><p>Toque numa linha para ver tudo o que ela registrou.</p></div></div><div class="tw"><table><thead><tr><th>Recepcionista</th><th>Contratos</th><th>Avaliações</th><th>Indicações</th><th>Indicados</th><th>Pontos</th></tr></thead><tbody>`+
+ rows.map(o=>`<tr data-row="${esc(o.email)}" tabindex="0"><td>${tagHTML(o)} <span style="color:var(--muted)">${esc(o.name||'')}</span></td><td>${o.contrato}</td><td>${o.avaliacao}</td><td>${o.indicacao}</td><td>${o.indicados}</td><td><b>${pts(o)}</b></td></tr>${S.open===o.email?`<tr><td colspan="6" style="white-space:normal;text-align:left;background:#101010">${detail(o)}</td></tr>`:''}`).join('')+
+ `</tbody><tfoot><tr><td>Total</td><td>${tot.c}</td><td>${tot.a}</td><td>${tot.i}</td><td>${tot.r}</td><td>${W.contrato*tot.c+W.avaliacao*tot.a+W.indicado*tot.r}</td></tr></tfoot></table></div></section>`;
+}
+function detail(o){
+ if(!o.rows.length)return '<span style="color:var(--muted)">Nenhum registro neste período.</span>';
+ return `<div class="items" style="margin:0">`+o.rows.map(r=>{
+  const when=r.entry_date!==S.d||S.kind!=='day'?`<span class="id">${dm(r.entry_date)}</span>`:'';
+  const tel=r.phone?`<span><b>Tel.</b>${waLink(r.phone)?`<a href="${esc(waLink(r.phone))}" target="_blank" rel="noopener" style="color:var(--y)">${esc(r.phone)}</a>`:esc(r.phone)}</span>`:'';
+  if(r.kind==='contrato')return `<div class="it" style="--c:var(--good)"><div class="top"><span class="pill g">Contrato</span>${when}<span class="nm">${esc(r.member_name)}</span><span class="id">ID ${esc(r.member_id)}</span>${r.is_rematricula?'<span class="pill y">Rematrícula</span>':''}${r.is_ex_aluno?'<span class="pill">Ex-aluno</span>':''}</div><div class="meta">${tel}<span><b>Idade</b>${r.age??'—'}</span><span><b>Conheceu por</b>${esc(r.source||'—')}</span>${r.is_rematricula?`<span><b>Plano antigo</b>${esc(r.old_plan||'—')}</span><span><b>Parou por</b>${esc(r.stop_reason||'—')}</span>`:''}</div></div>`;
+  if(r.kind==='avaliacao')return `<div class="it" style="--c:var(--y)"><div class="top"><span class="pill y">Avaliação</span>${when}<span class="nm">${esc(r.member_name)}</span><span class="id">ID ${esc(r.member_id)}</span></div><div class="meta"><span><b>Feita por</b>${esc(r.evaluator_name||'—')}</span></div></div>`;
+  return `<div class="it" style="--c:#6aa9ff"><div class="top"><span class="pill">Indicação</span>${when}<span class="nm">${esc(r.member_name)}</span><span class="id">ID ${esc(r.member_id)} · indicou ${(r.referrals||[]).length}</span></div><div class="refs">${(r.referrals||[]).map(x=>`<div><b>${esc(x.name)}</b><span>${esc(x.phone)}</span></div>`).join('')}</div></div>`;
+ }).join('')+`</div>`;
+}
+function countBy(rows,f){const m={};rows.forEach(r=>{const k=f(r);if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+function barsHTML(arr,empty){const mx=Math.max(1,...arr.map(x=>x[1]));return arr.length?`<div class="bars">${arr.slice(0,6).map(([k,n])=>`<div><span title="${esc(k)}">${esc(k)}</span><i style="width:${Math.max(6,Math.round(n/mx*100))}%"></i><b>${n}</b></div>`).join('')}</div>`:`<p class="note">${empty}</p>`}
+function insights(){
+ const ct=CUR.filter(r=>r.kind==='contrato');
+ const src=countBy(ct,r=>(r.source||'').replace(/^Outro:.*/,'Outro')),
+  stop=countBy(ct.filter(r=>r.is_rematricula),r=>(r.stop_reason||'').trim().toLowerCase()),
+  ev=countBy(CUR.filter(r=>r.kind==='avaliacao'),r=>r.evaluator_name),
+  ex=ct.filter(r=>r.is_ex_aluno).length,re=ct.filter(r=>r.is_rematricula).length,ages=ct.map(r=>r.age).filter(Boolean),avg=ages.length?Math.round(ages.reduce((a,b)=>a+b,0)/ages.length):null;
+ return `<section class="panel"><div class="ph"><div><h2 class="display">O que os registros mostram</h2><p>Leitura rápida do período, só com o que a recepção preencheu.</p></div></div>
+ <div class="kpis" style="margin-top:6px"><div class="kpi"><span class="l">Rematrículas</span><b>${re}</b><small>de ${ct.length} contrato${ct.length===1?'':'s'}</small></div><div class="kpi"><span class="l">Ex-alunos</span><b>${ex}</b><small>voltaram para a Boha</small></div><div class="kpi"><span class="l">Idade média</span><b>${avg??'—'}</b><small>dos contratos</small></div></div>
+ <div class="cols2" style="margin-top:12px"><div><b>Por onde conheceram a Boha</b>${barsHTML(src,'Sem contratos no período.')}</div><div><b>Motivos de ter parado (rematrícula)</b>${barsHTML(stop,'Nenhuma rematrícula no período.')}</div><div><b>Avaliações por responsável</b>${barsHTML(ev,'Sem avaliações no período.')}</div></div></section>`;
+}
+function render(){const list=people();$('page').innerHTML=head()+kpis()+rankPanel(list)+tablePanel(list)+insights()}
+
+document.addEventListener('click',async e=>{
+ const t=e.target;let b;
+ if(b=t.closest('[data-unit]')){S.unit=b.dataset.unit;S.open=null;await loadTeam();await reload();return}
+ if(b=t.closest('[data-kind]')){S.kind=b.dataset.kind;await reload();return}
+ if(b=t.closest('[data-nav]')){S.d=RD.shift(S.kind,S.d,+b.dataset.nav);await reload();return}
+ if(t.closest('[data-today]')){S.d=today();await reload();return}
+ if(b=t.closest('[data-rank]')){S.rank=b.dataset.rank;render();return}
+ if(b=t.closest('tr[data-row]')){S.open=S.open===b.dataset.row?null:b.dataset.row;render();return}
+});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('tr[data-row]')){e.preventDefault();e.target.click()}});
+window.bohaReload=()=>reload();
+(async()=>{
+ if(!CTX||!CTX.client){$('page').innerHTML='<div class="state">Abra este módulo pelo <a href="../equipe.html#relcentral" style="color:var(--y)">sistema interno da Boha</a>.</div>';return}
+ if(CTX.canModule&&!CTX.canModule('relcentral')){$('page').innerHTML='<div class="state">Este módulo não está liberado para o seu perfil.</div>';return}
+ const us=RD.myUnits();S.unit=(CTX.profile.unit&&us.includes(CTX.profile.unit))?CTX.profile.unit:us[0];
+ try{await loadTeam();await load();render()}catch{$('page').innerHTML='<div class="state">Não foi possível carregar os dados. Atualize a página.</div>'}
+})();
+</script><script src="../tour-steps.js?v=20261231s"></script><script src="../tour.js?v=20261231s"></script>
+</body></html>

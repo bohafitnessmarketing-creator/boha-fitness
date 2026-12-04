@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>BOHA · Relatório diário</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="rd.css?v=20261239">
+</head><body>
+<div class="page" id="page"><div class="state">Carregando…</div></div>
+<dialog id="dlg" aria-labelledby="dlgTitle"><form class="fm" id="form" novalidate></form></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="rd-common.js?v=20261239"></script>
+<script>
+'use strict';
+const {CTX,$,esc,today,addDays,dm,WD,WDS,cap,UNITS,tagHTML,toast,parseInt0,digits,waLink}=RD;
+const KIND={contrato:['Contratos','contrato','Registrar contrato'],avaliacao:['Avaliações','avaliação','Registrar avaliação'],indicacao:['Indicações','indicação','Registrar indicação']};
+const SOURCES=['Instagram','Indicação de aluno ou amigo','Passou em frente à unidade','Google','Facebook','Panfleto ou flyer','Parceria ou empresa','WhatsApp','Outro'];
+let S={unit:null,day:today(),tab:'contrato',who:'all'},ROWS=[],TEAM=[],EVAL=[],ME='',ROLE='',editing=null,kindNow='contrato',yn={};
+const byEmail=e=>TEAM.find(t=>t.email===e)||{email:e,name:''};
+const mine=r=>r.created_by===ME;
+const canEdit=r=>mine(r)||ROLE==='admin';
+
+/* ---------- carregar ---------- */
+async function load(){
+ const {data,error}=await CTX.client.from('boha_rd_entries').select('*').eq('unit',S.unit).eq('entry_date',S.day).order('created_at',{ascending:true}).limit(1000);
+ if(error)throw error;ROWS=data||[];
+}
+async function loadTeam(){try{TEAM=await RD.team(S.unit)}catch{TEAM=[]}}
+async function loadEval(){try{const {data,error}=await CTX.client.rpc('boha_rd_evaluators',{p_unit:S.unit});if(error)throw error;EVAL=data||[]}catch{EVAL=[]}}
+async function reload(){try{await load();render()}catch{$('page').innerHTML='<div class="state">Não foi possível carregar. Atualize a página.</div>'}}
+
+/* ---------- tela ---------- */
+const nOf=(k,who)=>ROWS.filter(r=>r.kind===k&&(who!=='mine'||mine(r))).length;
+const refsOf=k=>ROWS.filter(r=>r.kind===k&&mine(r)).reduce((a,r)=>a+(r.referrals||[]).length,0);
+function head(){
+ const us=RD.myUnits();
+ const tabs=us.length>1?`<div class="seg" role="group" aria-label="Unidade">${us.map(u=>`<button data-unit="${u}" aria-pressed="${S.unit===u}">${UNITS[u]}</button>`).join('')}</div>`:'';
+ const t=RD.today(),isT=S.day===t;
+ return `<header class="hd"><div><p class="eyebrow">Operação · ${esc(UNITS[S.unit])}</p><h1 class="display">Relatório diário</h1><p class="sub">Registre aqui, no dia, os contratos vendidos, as avaliações vendidas e as indicações. As colegas da unidade veem os seus registros, mas só você edita os seus.</p></div><div class="acts"><button class="btn-g" data-mytag>🏷 Minha etiqueta</button></div></header>
+ <div class="bar">${tabs}<div class="nav"><button class="arrow" data-day="-1" aria-label="Dia anterior">‹</button><b>${cap(WD[RD.dowOf(S.day)])}, ${dm(S.day)}${isT?' · hoje':''}</b><button class="arrow" data-day="1" aria-label="Próximo dia" ${isT?'disabled style="opacity:.3"':''}>›</button>${isT?'':'<button class="btn-g sm" data-today>Hoje</button>'}</div></div>`;
+}
+function kpis(){
+ return `<section class="kpis" aria-label="Resumo do dia">`+Object.entries(KIND).map(([k,v])=>{
+  const m=nOf(k,'mine'),t=nOf(k,'all');
+  return `<button type="button" class="kpi" data-new="${k}"><span class="l">${v[0]}</span><b>${m}</b><small>${k==='indicacao'?`${refsOf(k)} pessoa${refsOf(k)===1?'':'s'} indicada${refsOf(k)===1?'':'s'} por você · `:''}equipe: ${t} · <u>+ registrar</u></small></button>`}).join('')+`</section>`;
+}
+function card(r){
+ const p=byEmail(r.created_by),c=RD.tagOf(p).color,ed=canEdit(r);
+ const who=`${tagHTML({...p,name:p.name||r.created_by_name})}${ed&&!mine(r)?'':''}`;
+ const hr=new Date(r.created_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:RD.TZ});
+ const act=ed?`<span class="row-a"><button class="btn-g sm" data-edit="${r.id}">Editar</button><button class="btn-g sm danger" data-del="${r.id}">Excluir</button></span>`:`<span class="ro">só leitura</span>`;
+ let body='';
+ if(r.kind==='contrato'){
+  body=`<div class="top"><span class="nm">${esc(r.member_name)}</span><span class="id">ID ${esc(r.member_id)}</span>${r.is_rematricula?'<span class="pill y">Rematrícula</span>':'<span class="pill g">Novo contrato</span>'}${r.is_ex_aluno?'<span class="pill">Ex-aluno</span>':''}</div>
+  <div class="meta"><span><b>Telefone</b>${waLink(r.phone)?`<a href="${esc(waLink(r.phone))}" target="_blank" rel="noopener" style="color:var(--y)">${esc(r.phone)}</a>`:esc(r.phone||'—')}</span><span><b>Idade</b>${r.age??'—'}</span><span><b>Conheceu por</b>${esc(r.source||'—')}</span></div>
+  ${r.is_rematricula?`<div class="meta"><span><b>Plano antigo</b>${esc(r.old_plan||'—')}</span><span><b>Motivo de ter parado</b>${esc(r.stop_reason||'—')}</span></div>`:''}`;
+ }else if(r.kind==='avaliacao'){
+  body=`<div class="top"><span class="nm">${esc(r.member_name)}</span><span class="id">ID ${esc(r.member_id)}</span></div><div class="meta"><span><b>Avaliação feita por</b>${esc(r.evaluator_name||'—')}</span></div>`;
+ }else{
+  body=`<div class="top"><span class="nm">${esc(r.member_name)}</span><span class="id">ID ${esc(r.member_id)} · indicou ${(r.referrals||[]).length}</span></div><div class="refs">${(r.referrals||[]).map(x=>`<div><b>${esc(x.name)}</b><span>${waLink(x.phone)?`<a href="${esc(waLink(x.phone))}" target="_blank" rel="noopener" style="color:var(--y)">${esc(x.phone)}</a>`:esc(x.phone)}</span></div>`).join('')}</div>`;
+ }
+ return `<article class="it${mine(r)?' mine':''}" style="--c:${esc(c)}"><div class="top">${who}<span class="id">${hr}</span>${act}</div>${body}</article>`;
+}
+function list(){
+ const rows=ROWS.filter(r=>r.kind===S.tab&&(S.who!=='mine'||mine(r)));
+ const k=KIND[S.tab];
+ const tabs=Object.entries(KIND).map(([key,v])=>`<button data-tab="${key}" aria-pressed="${S.tab===key}">${v[0]} <b>${nOf(key,S.who)}</b></button>`).join('');
+ return `<section class="panel"><div class="ph"><div><h2 class="display">${k[0]} do dia</h2><p>${S.who==='mine'?'Só os seus registros.':'Todos os registros da unidade neste dia. Os das colegas são só para acompanhar.'}</p></div><button class="btn-y" data-new="${S.tab}">+ ${k[2]}</button></div>
+ <div class="bar" style="margin-top:6px"><div class="seg" role="group" aria-label="Tipo">${tabs}</div><div class="seg" role="group" aria-label="Quem"><button data-who="all" aria-pressed="${S.who==='all'}">Toda a unidade</button><button data-who="mine" aria-pressed="${S.who==='mine'}">Só os meus</button></div></div>
+ <div class="items">${rows.map(card).join('')||`<div class="empty">Nenhuma ${k[1]} registrada${S.who==='mine'?' por você':''} neste dia.</div>`}</div></section>`;
+}
+function render(){$('page').innerHTML=head()+kpis()+list()}
+
+/* ---------- formulário ---------- */
+const optSrc=sel=>SOURCES.map(s=>`<option${s===sel?' selected':''}>${s}</option>`).join('');
+const ynHTML=(id,val)=>`<div class="yn" id="${id}"><button type="button" data-v="1" aria-pressed="${val===true}">Sim</button><button type="button" data-v="0" aria-pressed="${val===false}">Não</button></div>`;
+function openForm(kind,row){
+ editing=row||null;kindNow=kind;const k=KIND[kind];
+ const t=today(),minD=ROLE==='admin'?'':addDays(t,-7);
+ const d0=row?row.entry_date:S.day;
+ yn={re:row?!!row.is_rematricula:false,ex:row?(row.is_ex_aluno===null?null:!!row.is_ex_aluno):null};
+ const srcRaw=row&&row.source||'',srcKnown=SOURCES.includes(srcRaw),srcSel=srcRaw?(srcKnown?srcRaw:'Outro'):'';
+ let fields='';
+ if(kind==='contrato'){
+  fields=`<div class="row"><label>ID do aluno<input class="inp" id="f_id" inputmode="numeric" autocomplete="off" value="${esc(row?.member_id||'')}"></label><label>Nome<input class="inp" id="f_name" autocomplete="off" value="${esc(row?.member_name||'')}"></label>
+  <label>Telefone<input class="inp" id="f_phone" inputmode="tel" autocomplete="off" placeholder="(35) 99999-0000" value="${esc(row?.phone||'')}"></label><label>Idade<input class="inp" id="f_age" inputmode="numeric" autocomplete="off" value="${row?.age??''}"></label>
+  <label class="full">É rematrícula?${ynHTML('f_re',yn.re)}</label>
+  <div class="full" id="reBox" ${yn.re?'':'hidden'} style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>Plano antigo<input class="inp" id="f_old" autocomplete="off" value="${esc(row?.old_plan||'')}"></label><label>Motivo de ter parado<input class="inp" id="f_stop" autocomplete="off" value="${esc(row?.stop_reason||'')}"></label></div>
+  <label class="full">É ex-aluno?${ynHTML('f_ex',yn.ex)}</label>
+  <label class="full">Por onde conheceu a Boha?<select class="inp" id="f_src"><option value="">Escolha…</option>${optSrc(srcSel)}</select></label>
+  <label class="full" id="srcOtherBox" ${srcSel==='Outro'?'':'hidden'}>Qual?<input class="inp" id="f_src2" maxlength="60" autocomplete="off" value="${esc(srcSel==='Outro'&&srcRaw!=='Outro'?srcRaw.replace(/^Outro:\s*/,''):'')}"></label></div>`;
+ }else if(kind==='avaliacao'){
+  fields=`<div class="row"><label>ID do aluno<input class="inp" id="f_id" inputmode="numeric" autocomplete="off" value="${esc(row?.member_id||'')}"></label><label>Nome do aluno<input class="inp" id="f_name" autocomplete="off" value="${esc(row?.member_name||'')}"></label>
+  <label class="full">Responsável por fazer a avaliação<small>Lista do banco de funcionários</small><select class="inp" id="f_ev"><option value="">Escolha…</option>${EVAL.map(e=>`<option value="${esc(e.name)}"${row&&row.evaluator_name===e.name?' selected':''}>${esc(e.name)}${e.title?' · '+esc(e.title):''}</option>`).join('')}</select></label></div>`;
+ }else{
+  const refs=row&&row.referrals&&row.referrals.length?row.referrals:[{name:'',phone:''}];
+  fields=`<div class="row"><label>ID de quem indicou<input class="inp" id="f_id" inputmode="numeric" autocomplete="off" value="${esc(row?.member_id||'')}"></label><label>Nome de quem indicou<input class="inp" id="f_name" autocomplete="off" value="${esc(row?.member_name||'')}"></label></div>
+  <p class="help" style="margin-top:14px"><b>Indicados</b> (nome e telefone de cada um)</p><div id="refs">${refs.map(refRow).join('')}</div><div style="margin-top:8px"><button type="button" class="btn-g sm" id="addRef">+ Adicionar indicado</button></div>`;
+ }
+ $('form').innerHTML=`<h2 class="display" id="dlgTitle">${row?'Corrigir '+k[1]:k[2]}</h2>
+ <div class="row"><label>Data<input class="inp" type="date" id="f_date" value="${d0}" ${minD?`min="${minD}" max="${t}"`:''} required></label><label>Unidade<input class="inp" value="${esc(UNITS[S.unit])}" disabled></label></div>${fields}
+ <p class="err" id="f_err" role="alert"></p><div class="foot"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn-g" id="f_cancel">Cancelar</button><button type="submit" class="btn-y" id="f_save">Salvar</button></span></div>`;
+ $('f_cancel').onclick=()=>$('dlg').close();
+ $('dlg').showModal();$('dlg').scrollTop=0;setTimeout(()=>($('f_id')||{focus(){}}).focus(),30);
+}
+const refRow=r=>`<div class="refrow"><input class="inp" data-rn placeholder="Nome do indicado" autocomplete="off" value="${esc(r.name||'')}"><input class="inp" data-rp inputmode="tel" placeholder="Telefone" autocomplete="off" value="${esc(r.phone||'')}"><button type="button" data-rm aria-label="Remover indicado">✕</button></div>`;
+$('dlg').addEventListener('click',e=>{
+ const t=e.target;
+ if(t===$('dlg')){$('dlg').close();return}
+ const b=t.closest('.yn button');if(b){const id=b.parentElement.id,v=b.dataset.v==='1';if(id==='f_re'){yn.re=v;$('reBox').hidden=!v}else yn.ex=v;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));return}
+ if(t.id==='addRef'){if(document.querySelectorAll('#refs .refrow').length>=10)return;$('refs').insertAdjacentHTML('beforeend',refRow({}));return}
+ const rm=t.closest('[data-rm]');if(rm){if(document.querySelectorAll('#refs .refrow').length>1)rm.closest('.refrow').remove();return}
+});
+$('dlg').addEventListener('change',e=>{if(e.target.id==='f_src')$('srcOtherBox').hidden=e.target.value!=='Outro'});
+$('form').addEventListener('submit',async e=>{
+ e.preventDefault();const err=m=>{$('f_err').textContent=m};
+ const p={unit:S.unit,kind:kindNow,entry_date:$('f_date').value,member_id:$('f_id').value.trim(),member_name:$('f_name').value.trim()};
+ if(editing)p.id=editing.id;
+ if(!p.entry_date)return err('Informe a data.');
+ if(!p.member_id)return err(kindNow==='indicacao'?'Informe o ID de quem indicou.':'Informe o ID do aluno.');
+ if(!p.member_name)return err('Informe o nome.');
+ if(kindNow==='contrato'){
+  p.phone=$('f_phone').value.trim();if(digits(p.phone).length<8)return err('Informe o telefone com DDD.');
+  const age=parseInt0($('f_age').value);if(age==null||Number.isNaN(age)||age<1||age>120)return err('Informe a idade.');p.age=age;
+  p.is_rematricula=!!yn.re;
+  if(yn.re){p.old_plan=$('f_old').value.trim();p.stop_reason=$('f_stop').value.trim();if(!p.old_plan||!p.stop_reason)return err('Rematrícula: informe o plano antigo e o motivo de ter parado.')}
+  if(yn.ex===null)return err('Informe se é ex-aluno.');p.is_ex_aluno=yn.ex;
+  const s=$('f_src').value;if(!s)return err('Informe por onde conheceu a Boha.');
+  if(s==='Outro'){const o=$('f_src2').value.trim();if(!o)return err('Diga por onde conheceu.');p.source='Outro: '+o}else p.source=s;
+ }else if(kindNow==='avaliacao'){
+  p.evaluator_name=$('f_ev').value;if(!p.evaluator_name)return err('Escolha quem fez a avaliação.');
+ }else{
+  const refs=[...document.querySelectorAll('#refs .refrow')].map(r=>({name:r.querySelector('[data-rn]').value.trim(),phone:r.querySelector('[data-rp]').value.trim()}));
+  if(refs.some(r=>!r.name||digits(r.phone).length<8))return err('Cada indicado precisa de nome e telefone com DDD.');
+  p.referrals=refs;
+ }
+ const btn=$('f_save');btn.disabled=true;
+ try{
+  const {error}=await CTX.client.rpc('boha_rd_save',{p});
+  if(error){err(error.message&&error.message.length<160?error.message:'Não foi possível salvar. Confira os campos.');return}
+  $('dlg').close();S.day=p.entry_date;S.tab=kindNow;await reload();toast('Registro salvo.');
+ }catch{err('Falha de conexão. Tente de novo.')}finally{btn.disabled=false}
+});
+
+/* ---------- ações ---------- */
+document.addEventListener('click',async e=>{
+ const t=e.target;let b;
+ if(b=t.closest('[data-unit]')){S.unit=b.dataset.unit;await Promise.all([loadTeam(),loadEval()]);await reload();return}
+ if(b=t.closest('[data-day]')){const n=addDays(S.day,+b.dataset.day);if(n>today())return;S.day=n;await reload();return}
+ if(t.closest('[data-today]')){S.day=today();await reload();return}
+ if(b=t.closest('[data-tab]')){S.tab=b.dataset.tab;render();return}
+ if(b=t.closest('[data-who]')){S.who=b.dataset.who;render();return}
+ if(b=t.closest('[data-new]')){openForm(b.dataset.new);return}
+ if(b=t.closest('[data-edit]')){const r=ROWS.find(x=>x.id===b.dataset.edit);if(r)openForm(r.kind,r);return}
+ if(b=t.closest('[data-del]')){const r=ROWS.find(x=>x.id===b.dataset.del);if(!r||!confirm(`Excluir o registro de ${r.member_name}?`))return;
+  const {error}=await CTX.client.rpc('boha_rd_delete',{p_id:r.id});if(error){toast('Não foi possível excluir.');return}await reload();toast('Registro excluído.');return}
+ if(t.closest('[data-mytag]')){const me=TEAM.find(x=>x.email===ME)||{email:ME,name:CTX.profile.name};RD.editTag(me,async()=>{await loadTeam();render()});return}
+});
+window.bohaReload=()=>{if(!$('dlg').open)reload()};
+
+(async()=>{
+ if(!CTX||!CTX.client){$('page').innerHTML='<div class="state">Abra este módulo pelo <a href="../equipe.html#relatorio" style="color:var(--y)">sistema interno da Boha</a>.</div>';return}
+ if(CTX.canModule&&!CTX.canModule('relatorio')){$('page').innerHTML='<div class="state">Este módulo não está liberado para o seu perfil.</div>';return}
+ ME=String(CTX.profile.email||'').toLowerCase();ROLE=CTX.profile.role;
+ const us=RD.myUnits();S.unit=(CTX.profile.unit&&us.includes(CTX.profile.unit))?CTX.profile.unit:us[0];
+ try{await Promise.all([loadTeam(),loadEval()]);await load();render()}catch{$('page').innerHTML='<div class="state">Não foi possível carregar os dados. Atualize a página.</div>'}
+})();
+</script><script src="../tour-steps.js?v=20261231s"></script><script src="../tour.js?v=20261231s"></script>
+</body></html>

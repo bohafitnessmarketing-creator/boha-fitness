@@ -152,6 +152,31 @@ instagram:{version:3,steps:[
  {sel:'.chartbox',title:'O gráfico',text:'A evolução semana a semana. Dá para trocar o indicador, o mês e o ano.',pos:'top'}
 ]},
 
+relatorio:{version:1,steps:[
+ {sel:'.hd, h1',title:'Relatório diário',text:'Aqui você registra, no dia, o que vendeu e o que conseguiu: contratos, avaliações e indicações.'},
+ {sel:'.kpis',title:'Seu dia em números',text:'Cada cartão mostra quantos você já registrou e quantos a equipe da unidade registrou. Clique num cartão para registrar.',pos:'bottom'},
+ {sel:'.panel [data-new]',title:'Registrar',text:'Contrato: nome, ID, telefone, idade, se é rematrícula (com plano antigo e motivo), se é ex-aluno e por onde conheceu. Avaliação: ID, nome e quem fez. Indicação: quem indicou e os indicados com telefone.',pos:'left'},
+ {sel:'.items, .empty',title:'Registros do dia',text:'Você vê os registros das colegas para se acompanharem, mas só edita os seus.',pos:'top'},
+ {sel:'[data-mytag]',title:'Minha etiqueta',text:'Escolha seu nome curto e sua cor. Ela aparece nos seus registros e agendamentos.',pos:'bottom'}
+]},
+agenda:{version:1,steps:[
+ {sel:'.hd, h1',title:'Agendamentos',text:'O calendário do mês com quem vai à unidade. Todo mundo vê todos os agendamentos.'},
+ {sel:'.leg',title:'Etiquetas',text:'Cada consultora tem uma cor. Clique numa etiqueta para ver só os agendamentos dela.',pos:'bottom'},
+ {sel:'.cal',title:'O mês',text:'Clique num dia para ver os agendamentos dele ao lado. Cada faixa mostra o horário e o nome.',pos:'right'},
+ {sel:'.hd [data-new]',title:'Agendar',text:'Informe nome, telefone, dia, horário e a consultora que agendou. Depois marque compareceu, faltou ou cancelado.',pos:'bottom'}
+]},
+relcentral:{version:1,steps:[
+ {sel:'.hd, h1',title:'Central de relatórios',text:'Quanto cada recepcionista da unidade registrou, por dia, semana ou mês.'},
+ {sel:'.kpis',title:'Totais do período',text:'Contratos, avaliações, indicações e pontos da equipe, comparados com o período anterior.',pos:'bottom'},
+ {sel:'.rank',title:'Ranking da equipe',text:'Posição, barras e variação de cada pessoa. Troque entre Geral, Contratos, Avaliações e Indicações. Empates dividem a posição.',pos:'top'},
+ {sel:'table',title:'Por recepcionista',text:'Toque numa linha para ver cada registro dela, com telefone e detalhes.',pos:'top'}
+]},
+agcentral:{version:1,steps:[
+ {sel:'.hd, h1',title:'Central de agendamentos',text:'Todos os agendamentos da unidade, por consultora, com o comparecimento.'},
+ {sel:'.kpis',title:'Números do período',text:'Agendados, compareceram, faltaram e a taxa de comparecimento.',pos:'bottom'},
+ {sel:'.rank',title:'Por consultora',text:'Quem mais agendou e quantos vieram.',pos:'top'}
+]},
+
 checklist:{version:1,steps:[
  {sel:'.hd, h1',title:'A fazer',text:'Sua lista pessoal de tarefas. Só você vê a sua.'},
  {sel:'#nTitle',title:'Anote a tarefa',text:'Escreva o que precisa fazer e clique em Adicionar.',pos:'bottom'},
