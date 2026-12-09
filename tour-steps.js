@@ -29,6 +29,7 @@ function hubSteps(role){
   {sel:'#modules .card',title:'Suas áreas',text:'Cada cartão é uma área do sistema. Você vê só as liberadas para o seu perfil, e o rodapé do cartão mostra um resumo ao vivo.',pos:'bottom'}
  ];
  (HL[role]||[['manuais','Manuais','Vídeos que ensinam a usar o sistema.']]).forEach(function(h){st.push({sel:c(h[0]),title:h[1],text:h[2],pos:'bottom'})});
+ st.push({sel:'#catBar',title:'Por área',text:'"Todos" é o padrão. Clique numa área, como Gestão ou Equipe, para ver só os módulos dela. Os escondidos continuam atrás do botão de mostrar outras áreas.',pos:'bottom'});
  st.push({sel:'#moreBtn',title:'Outras áreas',text:'As áreas que você usa menos ficam escondidas aqui. Clique na seta para mostrá-las logo abaixo, e de novo para esconder.',pos:'top'});
  st.push({sel:c('checklist'),title:'A fazer',text:'Sua lista pessoal de tarefas, com aviso na hora marcada. Só você vê a sua.',pos:'bottom'});
  st.push({sel:'#hub [data-bell]',title:'Avisos',text:'O sininho avisa quando chega algo para você: um pedido, uma resposta ou um material novo.',pos:'bottom'});

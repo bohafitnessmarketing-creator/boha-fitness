@@ -52,6 +52,14 @@ html,body{overflow-x:clip;max-width:100%}
 .role-switch{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:26px;animation:fadeUp .6s var(--ease) .1s backwards}.role-switch>span{flex:none;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}.role-switch .seg{display:flex;gap:4px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow-x:auto;scrollbar-width:none;max-width:100%}.role-switch .seg::-webkit-scrollbar{display:none}.role-switch .seg button{padding:7px 14px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--muted);white-space:nowrap;background:none;border:0;cursor:pointer;transition:background .2s,color .2s}.role-switch .seg button:hover{color:var(--text)}.role-switch .seg button[aria-pressed="true"]{background:var(--y);color:#111}.role-switch .seg button:focus-visible{outline:2px solid var(--y);outline-offset:2px}.role-switch+.row-head{margin-top:24px}@media(max-width:700px){.role-switch{flex-direction:column;align-items:flex-start;gap:8px}.role-switch .seg{width:100%}}
 .row-head{display:flex;justify-content:space-between;align-items:baseline;margin:44px 0 14px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .row-head b{color:var(--text)}
+.cat-bar{display:flex;gap:8px;overflow-x:auto;margin:-2px 0 18px;padding:2px 0 6px;scrollbar-width:none}
+.cat-bar::-webkit-scrollbar{display:none}
+.cat-bar[hidden]{display:none}
+.cat-bar button{flex:none;display:flex;align-items:center;gap:7px;border:1px solid var(--line2);border-radius:99px;padding:8px 15px;font-size:13.5px;font-weight:700;color:var(--muted);background:var(--panel);cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.cat-bar button:hover{color:var(--text);border-color:#555}
+.cat-bar button b{font-size:11.5px;opacity:.75}
+.cat-bar button[aria-pressed="true"]{background:var(--y);border-color:var(--y);color:#111}
+.cat-bar button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
 .rh-right{display:flex;align-items:center;gap:14px}
 .dens-btn{display:none;width:36px;height:36px;place-items:center;border-radius:10px;border:1px solid var(--line2);background:var(--panel);color:var(--muted);cursor:pointer;transition:border-color .2s,color .2s,background .2s}
 .dens-btn:hover{border-color:var(--y);color:var(--y)}
@@ -348,7 +356,7 @@ html.curating .ord-tools{display:flex}html.curating .card-arrow{display:none}
 html.curating .card{cursor:grab}html.curating .card.dragging{opacity:.35;cursor:grabbing}
 html.curating .card.drop-before{box-shadow:-5px 0 0 var(--y)}html.curating .card.drop-after{box-shadow:5px 0 0 var(--y)}
 html.curating .cur-tog{right:18px;top:auto;bottom:18px}
-</style><script src="tour-steps.js?v=20261231s"></script><script src="tour.js?v=20261231s"></script>
+</style><script src="tour-steps.js?v=20261231t"></script><script src="tour.js?v=20261231t"></script>
 </head>
 <body>
 <main id="login" class="login"><img class="logo-img" src="assets/logo-boha.png" alt="Boha Fitness"><p>Área interna da equipe</p><form id="form"><div id="nameWrap" hidden><label for="fullName">Seu nome</label><input id="fullName" type="text" autocomplete="name" maxlength="60" placeholder="Como você quer ser chamado(a)"></div><label for="email">E-mail</label><input id="email" type="email" autocomplete="username" required><label for="password">Senha</label><input id="password" type="password" autocomplete="current-password" minlength="10" required><button class="primary" id="enter" type="submit">Entrar</button><button id="register" type="button">Criar meu primeiro acesso</button><button id="backToLogin" type="button" class="linkish" hidden>Já tenho acesso — entrar</button></form><p id="message" role="status" aria-live="polite"></p><p class="hint">O acesso depende da autorização da gestão. No primeiro acesso, confirme o e-mail recebido.</p></main>
@@ -371,6 +379,7 @@ html.curating .cur-tog{right:18px;top:auto;bottom:18px}
   </div>
   <div class="role-switch" id="roleSwitch" role="group" aria-label="Ver o sistema como outro perfil" hidden></div>
   <div class="row-head"><span>Áreas do sistema<em class="tf-hint">digite a inicial para encontrar</em></span><span class="rh-right"><button type="button" class="ord-btn" id="curBtn" aria-pressed="false" hidden></button><button type="button" class="ord-btn" id="ordBtn" aria-pressed="false" hidden></button><button type="button" class="dens-btn" id="densBtn"></button><span id="liveCount"></span></span></div>
+  <div class="cat-bar" id="catBar" role="group" aria-label="Filtrar por área" hidden></div>
   <div class="ord-bar" id="curBar" hidden><span id="curMsg"></span><button type="button" class="ghost sm" id="curReset">Voltar ao padrão do sistema</button><button type="button" class="ghost sm" id="curCancel">Cancelar</button><button type="button" class="btn-y" id="curSave">Salvar áreas e ordem como padrão</button></div>
   <div class="ord-bar" id="ordBar" hidden><span id="ordMsg">Arraste os cards para onde quiser, ou use as setas ‹ › de cada um. A ordem fica salva para você.</span><button type="button" class="ghost sm" id="ordReset">Restaurar ordem padrão</button><button type="button" class="btn-y" id="ordDone">Concluir</button></div>
   <div class="hub-grid">
@@ -962,7 +971,7 @@ function setMore(on){
  const n=document.querySelectorAll('#modules .card.sec').length;
  b.setAttribute('aria-expanded',showMore?'true':'false');
  b.innerHTML=`${showMore?'Ocultar outras áreas':'Mostrar outras áreas'}<b>${n}</b><svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
- const total=visibleModules().length;el('liveCount').innerHTML=curating?`<b>${total}</b> áreas`:(showMore||isReordering()?`<b>${total}</b> de ${total} áreas`:`<b>${total-n}</b> em destaque · ${total} áreas`);
+ const total=curating?visibleModules().length:catMods().length;el('liveCount').innerHTML=curating?`<b>${total}</b> áreas`:(showMore||isReordering()?`<b>${total}</b> de ${total} áreas`:`<b>${total-n}</b> em destaque · ${total} áreas`);
 }
 function toggleCur(k){
  if(curDraft.has(k))curDraft.delete(k);else curDraft.add(k);
@@ -989,11 +998,31 @@ async function saveCur(reset){
   toast(reset?'Voltou ao padrão do sistema para '+(ROLE_LABEL[role]||role)+'.':'Salvo (áreas e ordem): vale para todos do perfil '+(ROLE_LABEL[role]||role)+'.');
  }catch{toast('Falha de conexão. Tente de novo.')}finally{btn.disabled=false}
 }
+// Abas por área: "Todos" (sempre o padrão, na ordem definida pelo administrador) ou uma área (Gestão, Equipe, Operação…).
+// Ao trocar de área, os módulos de outras áreas somem e os escondidos continuam atrás do botão "Mostrar outras áreas".
+let catFilter='all';
+const CAT_ORDER=['Gestão','Operação','Recepção','Equipe','Marketing','Conteúdo','Experiência','Administração','Pessoal'];
+function catList(){
+ const mods=visibleModules(),tags=[...new Set(mods.map(m=>m.tag))];
+ return tags.sort((a,b)=>{const x=CAT_ORDER.indexOf(a),y=CAT_ORDER.indexOf(b);return (x<0?99:x)-(y<0?99:y)}).map(t=>[t,mods.filter(m=>m.tag===t).length]);
+}
+const catMods=()=>visibleModules().filter(m=>catFilter==='all'||m.tag===catFilter);
+function renderCatBar(){
+ const bar=el('catBar'),cats=catList();
+ if(catFilter!=='all'&&!cats.some(c=>c[0]===catFilter))catFilter='all';
+ if(cats.length<2||curating){bar.hidden=true;bar.innerHTML='';if(curating)return;catFilter='all';return}
+ bar.hidden=false;
+ bar.innerHTML=`<button type="button" data-cat="all" aria-pressed="${catFilter==='all'}">Todos <b>${visibleModules().length}</b></button>`+cats.map(([t,n])=>`<button type="button" data-cat="${esc(t)}" aria-pressed="${catFilter===t}">${esc(t)} <b>${n}</b></button>`).join('');
+}
+el('catBar').addEventListener('click',e=>{
+ const b=e.target.closest('[data-cat]');if(!b||b.dataset.cat===catFilter)return;
+ catFilter=b.dataset.cat;showMore=false;renderModules();
+});
 function renderModules(){
  if(curating&&curRole!==effectiveRole()){curating=false;document.documentElement.classList.remove('curating');el('curBar').hidden=true}
- renderRoleSwitch();renderUnitPick();
+ renderRoleSwitch();renderUnitPick();renderCatBar();
  const wrap=el('modules');wrap.innerHTML='';
- const _o=orderedModules(),_p=primaryOf(),_pp=curating?null:_p,_list=_pp?[..._o.filter(m=>_pp.includes(m.key)),..._o.filter(m=>!_pp.includes(m.key))]:_o;
+ const _o=orderedModules().filter(m=>curating||catFilter==='all'||m.tag===catFilter),_p=primaryOf(),_pp=curating?null:_p,_list=_pp?[..._o.filter(m=>_pp.includes(m.key)),..._o.filter(m=>!_pp.includes(m.key))]:_o;
  let _barDone=false;
  _list.forEach((m,i)=>{
   if(_pp&&!_barDone&&!_pp.includes(m.key)){_barDone=true;const w=document.createElement('div');w.className='more-wrap';w.innerHTML='<button type="button" class="more-btn" id="moreBtn" aria-expanded="false"></button>';w.firstChild.addEventListener('click',()=>setMore(!showMore));wrap.appendChild(w)}
@@ -1022,7 +1051,7 @@ function renderModules(){
   b.addEventListener('keydown',e=>{if(e.target===b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act(e)}});
   wrap.appendChild(b);
  });
- const mods=visibleModules(),live=mods.filter(m=>m.status==='live').length;
+ const mods=curating?visibleModules():catMods(),live=mods.filter(m=>m.status==='live').length;
  el('liveCount').innerHTML=`<b>${live}</b> de ${mods.length} disponíve${live===1?'l':'is'}`;
  if(primaryOf()&&el('moreBtn'))setMore(showMore);
  if(isReordering())setReorder(true);
