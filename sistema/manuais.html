@@ -102,7 +102,7 @@ function reportHTML(){
  if(!REPORT)return `<section class="rep"><h2 class="display">Quem já assistiu</h2><p class="sub">${REPORT_ERR?'Relatório indisponível: a migration 20261243_tutorial_views.sql ainda não foi aplicada no Supabase.':'Carregando o relatório de tutoriais…'}</p></section>`;
  const all=[...(window.MANUAIS||[])];
  return `<section class="rep"><h2 class="display">Quem já assistiu</h2><p class="sub">Conclusão registrada quando o vídeo termina ou a pessoa toca em “Marcar como assistido”. Quem já concluiu não recebe mais cobrança.</p>${all.map(m=>{
-  const rows=REPORT.filter(r=>r.tutorial_id===m.id&&(m.roles||[]).includes(r.role)||(r.role==='dono'&&m.id==='sistema-gerente'));
+  const rows=REPORT.filter(r=>r.tutorial_id===m.id&&((m.roles||[]).includes(r.role)||(r.role==='dono'&&m.id==='sistema-gerente')));
   const ok=rows.filter(r=>r.concluido).length;
   return `<h3>${esc(m.title)} · ${ok}/${rows.length} concluíram</h3>${rows.map(r=>`<div class="row"><b>${esc(r.name)}</b><span>${esc(ROLE_LABEL[r.role]||r.role)}${r.unit?' · '+esc(UNIT_LABEL[r.unit]||r.unit):''} · ${esc(r.email)}</span><span class="st ${r.concluido?'ok':r.abriu?'mid':'no'}">${r.concluido?'✓ Assistido'+(r.assistido_em?' em '+new Date(r.assistido_em).toLocaleDateString('pt-BR'):''):r.abriu?'Abriu, não concluiu':'Ainda não viu'}</span></div>`).join('')||'<div class="row"><span>Ninguém com esse perfil.</span></div>'}`;
  }).join('')}</section>`;
