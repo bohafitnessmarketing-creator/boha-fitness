@@ -107,7 +107,7 @@ const personName=id=>PEOPLE.find(p=>p.id===id)?.name||'';
 const visibleIdeas=()=>IDEAS.filter(i=>unit==='all'||!i.unit||i.unit===unit);
 function ideaCard(i){
  const url=safeUrl(i.link),item=i.item_id&&ITEMS.find(x=>x.id===i.item_id),rec=personName(i.recorder_id);
- return `<article class="icard ${i.status==='done'?'done':''}" data-idea="${esc(i.id)}" draggable="${i.status==='open'?'true':'false'}"><b>${esc(i.title)}</b>${i.note?`<p class="inote">${esc(i.note)}</p>`:''}<div class="imeta">${url?`<a class="ilink" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(url)}">▶ ${esc(linkLabel(url))}</a>`:''}${i.unit?`<span class="itag">${esc(unitName(i.unit))}</span>`:''}${rec?`<span class="itag rec">🎥 ${esc(rec)} grava</span>`:''}${i.sent_by?`<span class="itag">ref.: ${esc(i.sent_by)}</span>`:''}${i.status==='done'?`<span class="itag rec">✔ ${item?'pauta em '+fromDate(item.planned_date).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'virou pauta'}</span>`:''}</div>${attHTML(filesOf('idea',i.id))}<div class="iact">${i.status==='open'?`<button type="button" class="plan" data-idea-plan="${esc(i.id)}">Virar pauta</button>`:''}<button type="button" data-idea-edit="${esc(i.id)}">Editar</button></div></article>`;
+ return `<article class="icard ${i.status==='done'?'done':''}" data-idea="${esc(i.id)}" draggable="${i.status==='open'?'true':'false'}"><b>${esc(i.title)}</b>${i.note?`<p class="inote">${esc(i.note)}</p>`:''}<div class="imeta">${url?`<a class="ilink" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(url)}">▶ ${esc(linkLabel(url))}</a>`:''}${i.unit?`<span class="itag">${esc(unitName(i.unit))}</span>`:''}${rec?`<span class="itag rec">🎥 ${esc(rec)} grava</span>`:''}${i.sent_by?`<span class="itag">ref.: ${esc(i.sent_by)}</span>`:''}${i.status==='done'?`<span class="itag rec">✔ ${item?'pauta em '+fromDate(item.planned_date).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'virou pauta'}</span>`:''}</div>${attHTML(filesOf('idea',i.id))}<div class="iact">${i.status==='open'?`<button type="button" class="plan" data-idea-plan="${esc(i.id)}">Virar pauta</button>`:''}<button type="button" data-idea-edit="${esc(i.id)}">Editar</button><button type="button" data-idea-del="${esc(i.id)}">Excluir</button></div></article>`;
 }
 function ideasHTML(){
  const vis=visibleIdeas(),open=vis.filter(i=>i.status==='open'),done=vis.filter(i=>i.status==='done'),list=ifilter==='open'?open:done;
@@ -129,12 +129,13 @@ document.addEventListener('submit',async e=>{
  if(error){toast('Não foi possível salvar a ideia.');return}
  IDEAS.unshift(data);draft={t:'',l:''};ifilter='open';render();$('qTitle')?.focus();toast('Ideia guardada. Toque nela para adicionar nota e quem grava.');
 });
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
  let b;
  if(b=e.target.closest('[data-ifilter]')){ifilter=b.dataset.ifilter;render();return}
  if(e.target.closest('[data-goideas]')){$('ideas')?.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(b=e.target.closest('[data-idea-plan]')){const i=IDEAS.find(x=>x.id===b.dataset.ideaPlan);if(i)open(null,null,i);return}
  if(b=e.target.closest('[data-idea-edit]')){const i=IDEAS.find(x=>x.id===b.dataset.ideaEdit);if(i)openIdea(i);return}
+ if(b=e.target.closest('[data-idea-del]')){const i=IDEAS.find(x=>x.id===b.dataset.ideaDel);if(!i||!confirm('Excluir esta ideia?'))return;const {error}=await CTX.client.from('boha_editorial_ideas').delete().eq('id',i.id);if(error){toast('Não foi possível excluir.');return}const dpi=filesOf('idea',i.id).map(f=>f.path);IDEAS=IDEAS.filter(x=>x.id!==i.id);FILES=FILES.filter(f=>f.idea_id!==i.id);cleanupPaths(dpi);render();toast('Ideia excluída.');return}
  if(e.target.closest('a'))return;
  if(b=e.target.closest('[data-idea]')){const i=IDEAS.find(x=>x.id===b.dataset.idea);if(i)openIdea(i);return}
  if(e.target.id==='i_cancel'){$('idlg').close();return}
@@ -226,7 +227,7 @@ async function commitAtt(key,type,pid){
  if(rows.length){const {data,error}=await CTX.client.from('boha_editorial_files').insert(rows).select();if(error)failed+=rows.length;else FILES.push(...data)}
  await signFiles();return failed;
 }
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
  let b;
  if(b=e.target.closest('[data-att-pick]')){$(b.dataset.attPick+'_in').click();return}
  if(b=e.target.closest('[data-att-rm]')){const [key,kind,id]=b.dataset.attRm.split(':'),st=AT[key];if(!st)return;if(kind==='existing')st.removed.add(id);else if(kind==='inherit')st.removedInh.add(id);else{const p=st.pending[+id];if(p?.url)URL.revokeObjectURL(p.url);st.pending.splice(+id,1)}attRender(key)}
