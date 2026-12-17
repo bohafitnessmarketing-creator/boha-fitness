@@ -81,7 +81,7 @@ const dmy=iso=>new Date(iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-
 const ago=iso=>{const m=Math.round((Date.now()-new Date(iso))/6e4);return m<1?'agora':m<60?`há ${m} min`:m<1440?`há ${Math.round(m/60)} h`:`há ${Math.round(m/1440)} d`};
 const first=n=>String(n||'').trim().split(/\s+/)[0]||'';
 const isMgr=()=>['gerente','admin'].includes(CTX?.profile?.role);
-const myUnit=()=>(CTX?.profile?.role==='admin'&&!CTX?.profile?.unit)?null:(CTX?.profile?.unit||null);
+const myUnits=()=>{const p=CTX?.profile||{};if(p.role==='admin'&&!p.unit&&!(p.units||[]).length)return ['cb','te','ma'];const l=(Array.isArray(p.units)&&p.units.length?p.units:(p.unit?[p.unit]:[])).filter(u=>UN[u]);return ['cb','te','ma'].filter(u=>l.includes(u))};
 
 let ROWS=[],CUR=null,S={status:'all',unit:'all',q:'',sort:'recent'},FIRST=true,BUSY=false;
 
@@ -113,7 +113,7 @@ function cardHTML(r){
  const max=c.done?100:75,pct=Math.min(100,Math.round(c.total/max*100));
  return `<article class="card" data-open="${r.id}" tabindex="0" aria-label="${esc(r.name)}">
  <div class="t1"><b class="nm">${esc(r.name)}</b><span class="st" style="--c:${stc[1]}">${stc[0]}</span></div>
- <div class="sub"><span>${r.age} anos</span>${!myUnit()?`<span class="tag ${r.unit}">${UST[r.unit]}</span>`:''}<span>· ${ago(r.created_at)}</span><span>· ${esc(r.place)}</span></div>
+ <div class="sub"><span>${r.age} anos</span>${myUnits().length>1?`<span class="tag ${r.unit}">${UST[r.unit]}</span>`:''}<span>· ${ago(r.created_at)}</span><span>· ${esc(r.place)}</span></div>
  <div class="sc"><div class="top"><b>${c.total}<small style="font-size:14px;color:var(--muted)"> /${c.done?100:'75'}</small></b><span>${c.done?'':'nota parcial'}</span></div>
   <div class="meter" aria-hidden="true"><i style="width:${pct}%;--c:${c.done?k[1]:'#6aa9ff'}"></i></div>
   <div class="cls" style="color:${c.done?k[1]:'var(--muted)'}">${c.done?esc(k[0])+' · '+esc(k[2]):'Falta avaliar as respostas abertas (0 a 25)'}</div></div>
@@ -125,14 +125,14 @@ function drawGrid(){
 }
 function render(){
  if(document.querySelector('dialog[open]'))return;
- const cnt=k=>ROWS.filter(r=>r.status===k).length,mu=myUnit();
+ const cnt=k=>ROWS.filter(r=>r.status===k).length,units=myUnits();
  $('page').innerHTML=`<header class="hd"><div><p class="eyebrow">Gestão · recrutamento</p><h1 class="display">Banco de talentos</h1>
- <p class="sub">Candidatos que responderam ao processo seletivo. ${mu?`Você vê apenas a unidade ${esc(UN[mu])}.`:'Você vê todas as unidades.'} Só gerente e administrador acessam estas respostas.</p></div>
+ <p class="sub">Candidatos que responderam ao processo seletivo. ${units.length===1?`Você vê apenas a unidade ${esc(UN[units[0]])}.`:`Você vê as unidades ${esc(units.map(u=>UN[u]).join(', '))}.`} Só gerente e administrador acessam estas respostas.</p></div>
  <button type="button" class="btn-y" data-links>Link do formulário</button></header>
  <div class="kpis"><button class="kpi ${cnt('novo')?'hot':''}" data-st="novo"><span>Novos</span><b>${cnt('novo')}</b></button><button class="kpi" data-st="entrevista"><span>Entrevista</span><b>${cnt('entrevista')}</b></button><button class="kpi ok" data-st="banco"><span>Banco de talentos</span><b>${cnt('banco')}</b></button><button class="kpi" data-st="contratado"><span>Contratados</span><b>${cnt('contratado')}</b></button><button class="kpi" data-st="all"><span>Total</span><b>${ROWS.length}</b></button></div>
  ${ROWS.length?'':`<div class="how"><div><b>1</b>Receba o currículo na unidade.</div><div><b>2</b>Clique em “Link do formulário” e envie para a pessoa pelo WhatsApp.</div><div><b>3</b>Ela responde pelo celular em cerca de 10 minutos.</div><div><b>4</b>As respostas chegam aqui, com nota automática e aviso no sino.</div></div>`}
  <div class="bar"><div class="seg" role="group" aria-label="Etapa"><button data-st="all" aria-pressed="${S.status==='all'}">Todos</button>${Object.entries(ST).map(([k,v])=>`<button data-st="${k}" aria-pressed="${S.status===k}">${v[0]} <b>${cnt(k)}</b></button>`).join('')}</div>
- ${mu?'':`<div class="seg" role="group" aria-label="Unidade"><button data-un="all" aria-pressed="${S.unit==='all'}">Todas</button>${Object.entries(UST).map(([k,v])=>`<button data-un="${k}" aria-pressed="${S.unit===k}">${v}</button>`).join('')}</div>`}
+ ${units.length>1?`<div class="seg" role="group" aria-label="Unidade"><button data-un="all" aria-pressed="${S.unit==='all'}">Todas</button>${units.map(k=>`<button data-un="${k}" aria-pressed="${S.unit===k}">${UST[k]}</button>`).join('')}</div>`:''}
  <select class="inp" id="f_sort" aria-label="Ordenar"><option value="recent" ${S.sort==='recent'?'selected':''}>Mais recentes</option><option value="score" ${S.sort==='score'?'selected':''}>Maior nota</option></select>
  <input class="inp search" id="f_q" type="search" placeholder="Buscar nome ou telefone" value="${esc(S.q)}" aria-label="Buscar"></div>
  <div class="grid" id="grid"></div>`;
@@ -187,7 +187,7 @@ async function patch(p,msg){
 
 /* ---------- links ---------- */
 function openLinks(){
- const mu=myUnit(),units=mu?[mu]:['cb','te','ma'];
+ const units=myUnits();
  $('lbody').innerHTML=`<h2 class="display">Link do formulário</h2><p class="help">Quando a unidade receber um currículo, envie este link para a pessoa. As respostas chegam em “Banco de talentos” já com a unidade certa.</p>
  ${units.map(u=>{const link=new URL('../processo-seletivo.html?u='+u,location.href).href,msg=`Olá! Aqui é da Boha Fitness ${UN[u]}. Para continuar seu processo seletivo (Jovem Aprendiz – Recepção), responda este formulário pelo celular. Leva cerca de 10 minutos: ${link}`;
   return `<div class="lrow"><b>${esc(UN[u])}</b><code>${esc(link)}</code><div class="b"><button type="button" class="btn-g" data-copy="${esc(link)}">Copiar link</button><a class="btn-y" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(msg)}">Enviar pelo WhatsApp</a></div></div>`}).join('')}
