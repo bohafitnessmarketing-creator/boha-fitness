@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>BOHA · A Fazer Planejador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0a0a0a;--panel:#141414;--line:#242424;--line2:#333;--text:#f2f2f2;--muted:#9b9b9b;--y:#fff000;--good:#3ddc84;--bad:#ff5a4f;--ease:cubic-bezier(.2,.8,.2,1)}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
+:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+[hidden]{display:none!important}
+.display{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.3px}
+.eyebrow{display:flex;align-items:center;gap:10px;margin:0;color:var(--y);font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.eyebrow::before{content:'';width:22px;height:2px;background:var(--y)}
+.page{max-width:820px;margin:0 auto;padding:26px 24px 80px}
+h1{font-size:clamp(34px,6vw,54px);line-height:1;margin:12px 0 6px}
+.sub{color:var(--muted);margin:0}
+.btn-y{background:var(--y);color:#111;font-weight:800;border-radius:10px;padding:11px 16px;font-size:14px;white-space:nowrap;text-align:center}
+.btn-g{border:1px solid var(--line2);border-radius:999px;padding:8px 14px;font-size:13px;white-space:nowrap}
+.btn-g:hover{border-color:var(--y);color:var(--y)}
+.btn-g.danger:hover{border-color:var(--bad);color:var(--bad)}
+.inp{background:#1c1c1c;border:1px solid var(--line2);border-radius:10px;padding:11px 12px;outline:none;width:100%;font-size:15px;color-scheme:dark}
+.inp:focus{border-color:var(--y)}
+textarea.inp{min-height:76px;resize:vertical}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:5px}
+.add{margin:20px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px}
+.add:focus-within{border-color:rgba(255,240,0,.45)}
+.add-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.add-grid .wide{grid-column:1/-1}
+.add-actions{display:flex;justify-content:flex-end;margin-top:12px}
+.filters{position:sticky;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:16px 0 10px;background:linear-gradient(var(--bg) 82%,transparent);scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 14px;border-radius:999px;border:1px solid var(--line2);font-size:13px;color:var(--muted);font-weight:700}
+.chip[aria-pressed="true"]{background:var(--y);border-color:var(--y);color:#111}
+.day{margin-top:30px}
+.day-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.day-h h2{font-size:30px;line-height:1;margin:0}
+.day-h .when{color:var(--y);font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.day-h .count{color:var(--muted);font-size:13px}
+.day.today .day-h h2{color:var(--y)}
+.timeline{position:relative;margin-left:8px;padding-left:26px}
+.timeline::before{content:'';position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:linear-gradient(var(--y),#2c2c2c)}
+.item{position:relative;margin-top:12px;animation:in .3s var(--ease) backwards}
+.item::before{content:'';position:absolute;left:-26px;top:22px;width:16px;height:16px;border-radius:50%;background:var(--bg);border:3px solid var(--y)}
+.item.done::before{border-color:var(--good);background:var(--good)}
+.item.late::before{border-color:var(--bad)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.item.done .card{opacity:.55}
+.row{display:flex;align-items:flex-start;gap:12px;padding:14px}
+.time{flex:none;min-width:56px;font-family:Anton,Impact,sans-serif;font-size:21px;line-height:1.15;color:var(--y)}
+.time small{display:block;font-family:Inter,sans-serif;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.item.done .time{color:var(--muted)}
+.chk{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid #555;display:grid;place-items:center;margin-top:2px;transition:border-color .2s,background .2s}
+.chk:hover{border-color:var(--y)}
+.chk svg{opacity:0}
+.item.done .chk{background:var(--good);border-color:var(--good)}
+.item.done .chk svg{opacity:1}
+.body{flex:1;min-width:0;display:block;width:100%}
+.title{display:block;font-weight:700;font-size:16px;overflow-wrap:anywhere}
+.item.done .title{text-decoration:line-through;color:#888}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:#222;color:#ddd;border:1px solid var(--line2)}
+.tag.cb{border-color:rgba(255,240,0,.55);color:var(--y)}
+.tag.te{border-color:rgba(61,220,132,.55);color:var(--good)}
+.tag.ma{border-color:rgba(120,180,255,.6);color:#9cc4ff}
+.tag.rede{background:var(--y);color:#111;border-color:var(--y)}
+.late-tag{color:var(--bad);font-size:12.5px;font-weight:800;align-self:center}
+.details{display:block;margin-top:7px;font-size:13.5px;color:#bdbdbd;white-space:pre-wrap;overflow-wrap:anywhere}
+.edit{padding:2px 14px 14px;display:grid;gap:10px}
+.edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.edit-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between}
+.empty{margin-top:24px;padding:36px 20px;border:1px dashed var(--line2);border-radius:16px;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--text);font-size:17px;margin-bottom:4px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#1b1b1b;border:1px solid rgba(255,240,0,.45);padding:11px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s var(--ease);z-index:40;max-width:calc(100vw - 32px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.state{padding:60px 20px;text-align:center;color:var(--muted)}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media (max-width:600px){.page{padding:18px 14px 70px}.row{gap:10px;padding:12px}.time{min-width:48px;font-size:18px}.edit-grid,.add-grid{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="page" id="page"><div class="state">Carregando o planejador…</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+let CTX=null;try{CTX=(window.parent!==window&&window.parent.bohaCtx)||window.bohaCtx||null}catch{CTX=null}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const UNITS={rede:'Rede','casa-branca':'Casa Branca','santa-tereza':'Santa Tereza',macedonia:'Macedônia'};
+const UNIT_CLASS={rede:'rede','casa-branca':'cb','santa-tereza':'te',macedonia:'ma'};
+const CHECK='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#111" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let ITEMS=[],filter='todas',openId=null;
+const iso=d=>d.toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
+const today=()=>iso(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};
+const nowTime=()=>new Date().toLocaleTimeString('sv-SE',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit'});
+function dayLabel(s){
+ const t=today();
+ if(s===t)return 'Hoje';
+ if(s===addDays(t,1))return 'Amanhã';
+ if(s===addDays(t,-1))return 'Ontem';
+ return '';
+}
+function dayTitle(s){
+ const d=new Date(s+'T12:00:00');
+ const wd=d.toLocaleDateString('pt-BR',{weekday:'long'}).replace(/^./,c=>c.toUpperCase());
+ return wd+' · '+d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+}
+const isLate=i=>!i.done_at&&(i.plan_date<today()||(i.plan_date===today()&&i.plan_time&&i.plan_time.slice(0,5)<nowTime()));
+const byWhen=(a,b)=>a.plan_date.localeCompare(b.plan_date)||(a.plan_time||'').localeCompare(b.plan_time||'')||String(a.created_at).localeCompare(String(b.created_at));
+function toast(text){const t=$('toast');t.textContent=text;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),3200)}
+const unitOptions=sel=>Object.entries(UNITS).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${v}</option>`).join('');
+
+async function load(){
+ const {data,error}=await CTX.client.from('boha_planner_items').select('*').order('plan_date',{ascending:true}).order('plan_time',{ascending:true,nullsFirst:true});
+ if(error)throw error;
+ ITEMS=data||[];render();
+ const el=document.querySelector('.day.today')||document.querySelector('.day:not(.past)');
+ if(el&&!load.scrolled){load.scrolled=true;setTimeout(()=>el.scrollIntoView({block:'start'}),60)}
+}
+function itemHTML(i){
+ const open=openId===i.id,late=isLate(i);
+ let h=`<div class="item ${i.done_at?'done':''} ${late?'late':''}" data-id="${i.id}"><div class="card"><div class="row">
+  <div class="time">${i.plan_time?esc(i.plan_time.slice(0,5)):'—'}${i.plan_time?'':'<small>sem hora</small>'}</div>
+  <button class="chk" data-act="toggle" aria-label="${i.done_at?'Desmarcar':'Marcar como feito'}: ${esc(i.title)}">${CHECK}</button>
+  <button class="body" data-act="open" aria-expanded="${open}"><span class="title">${esc(i.title)}</span>
+  <span class="meta"><span class="tag ${UNIT_CLASS[i.unit]||''}">${esc(UNITS[i.unit]||i.unit)}</span>${late?'<span class="late-tag">atrasado</span>':''}${i.done_at?'<span class="late-tag" style="color:var(--good)">feito</span>':''}</span>
+  ${i.details&&!open?`<span class="details">${esc(i.details)}</span>`:''}</button></div>`;
+ if(open)h+=`<div class="edit">
+  <div><label class="lbl" for="eTitle">O que fazer</label><input class="inp" id="eTitle" maxlength="200" value="${esc(i.title)}"></div>
+  <div class="edit-grid">
+   <div><label class="lbl" for="eDate">Dia</label><input class="inp" id="eDate" type="date" value="${esc(i.plan_date)}"></div>
+   <div><label class="lbl" for="eTime">Hora (opcional)</label><input class="inp" id="eTime" type="time" value="${esc((i.plan_time||'').slice(0,5))}"></div>
+   <div><label class="lbl" for="eUnit">Unidade</label><select class="inp" id="eUnit">${unitOptions(i.unit)}</select></div>
+  </div>
+  <div><label class="lbl" for="eDetails">Detalhes</label><textarea class="inp" id="eDetails" maxlength="4000" placeholder="O que levar, quem procurar, o que não esquecer…">${esc(i.details)}</textarea></div>
+  <div class="edit-actions"><button class="btn-g danger" data-act="del">Excluir</button><span style="display:flex;gap:8px"><button class="btn-g" data-act="open">Fechar</button><button class="btn-y" data-act="save">Salvar</button></span></div>
+ </div>`;
+ return h+'</div></div>';
+}
+function render(){
+ const keep={title:$('nTitle')?$('nTitle').value:'',date:$('nDate')?$('nDate').value:'',time:$('nTime')?$('nTime').value:'',unit:$('nUnit')?$('nUnit').value:'rede',details:$('nDetails')?$('nDetails').value:''};
+ const list=ITEMS.filter(i=>filter==='todas'||i.unit===filter).sort(byWhen);
+ const days=[...new Set(list.map(i=>i.plan_date))];
+ const t0=today(),todayItems=ITEMS.filter(i=>i.plan_date===t0),doneToday=todayItems.filter(i=>i.done_at).length;
+ const name=(CTX.profile&&CTX.profile.name||'').split(' ')[0];
+ $('page').innerHTML=`<p class="eyebrow">A Fazer Planejador</p>
+ <h1 class="display">${name?esc(name)+', ':''}sua linha do tempo</h1>
+ <p class="sub">${new Date().toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase())} · plano compartilhado do marketing${todayItems.length?` · <b style="color:var(--text)">${doneToday} de ${todayItems.length}</b> feitos hoje`:''}.</p>
+ <form class="add" id="addForm" autocomplete="off">
+  <div><label class="lbl" for="nTitle">Novo item do plano</label><input class="inp" id="nTitle" maxlength="200" placeholder="Ex.: Gravar aula de GAP" required></div>
+  <div class="add-grid">
+   <div><label class="lbl" for="nDate">Dia</label><input class="inp" id="nDate" type="date" required></div>
+   <div><label class="lbl" for="nTime">Hora (opcional)</label><input class="inp" id="nTime" type="time"></div>
+   <div class="wide"><label class="lbl" for="nUnit">Unidade</label><select class="inp" id="nUnit">${unitOptions('rede')}</select></div>
+   <div class="wide"><label class="lbl" for="nDetails">Detalhes (opcional)</label><textarea class="inp" id="nDetails" maxlength="4000" placeholder="O que levar, quem procurar, o que não esquecer…"></textarea></div>
+  </div>
+  <div class="add-actions"><button class="btn-y" type="submit">Adicionar à linha do tempo</button></div>
+ </form>
+ <nav class="filters" aria-label="Filtrar por unidade">${[['todas','Todas'],['casa-branca','Casa Branca'],['santa-tereza','Santa Tereza'],['macedonia','Macedônia'],['rede','Rede']].map(([k,v])=>`<button type="button" class="chip" data-filter="${k}" aria-pressed="${filter===k}">${v}</button>`).join('')}</nav>
+ ${days.map(d=>{
+   const items=list.filter(i=>i.plan_date===d),label=dayLabel(d),done=items.filter(i=>i.done_at).length;
+   return `<section class="day ${d===t0?'today':''} ${d<t0?'past':''}"><div class="day-h">${label?`<span class="when">${label}</span>`:''}<h2 class="display">${dayTitle(d)}</h2><span class="count">${done} de ${items.length} feito${items.length===1?'':'s'}</span></div><div class="timeline">${items.map(itemHTML).join('')}</div></section>`;
+ }).join('')}
+ ${!list.length?`<div class="empty"><b>Nada por aqui${filter!=='todas'?' neste filtro':''}</b>Adicione o primeiro item do plano no formulário acima.</div>`:''}`;
+ $('nTitle').value=keep.title;$('nDate').value=keep.date||t0;$('nTime').value=keep.time;$('nUnit').value=keep.unit;$('nDetails').value=keep.details;
+}
+async function addItem(){
+ const title=$('nTitle').value.trim(),plan_date=$('nDate').value;
+ if(!title||!plan_date){toast('Escreva o item e escolha o dia.');return}
+ const row={title,plan_date,plan_time:$('nTime').value||null,unit:$('nUnit').value,details:$('nDetails').value.trim(),created_by:(CTX.profile&&CTX.profile.email)||null};
+ const {data,error}=await CTX.client.from('boha_planner_items').insert(row).select().single();
+ if(error||!data){toast('Não foi possível salvar. Tente de novo.');return}
+ ITEMS.push(data);filter='todas';openId=null;
+ $('nTitle').value='';$('nTime').value='';$('nDetails').value='';
+ render();$('nTitle').focus();toast('Item adicionado à linha do tempo.');
+}
+async function toggle(id){
+ const i=ITEMS.find(x=>x.id===id);if(!i)return;
+ const patch={done_at:i.done_at?null:new Date().toISOString(),updated_at:new Date().toISOString()};
+ const {error}=await CTX.client.from('boha_planner_items').update(patch).eq('id',id);
+ if(error){toast('Não foi possível atualizar.');return}
+ Object.assign(i,patch);if(openId===id)openId=null;render();
+ toast(patch.done_at?'Feito ✔':'Item reaberto.');
+}
+async function saveEdit(id){
+ const i=ITEMS.find(x=>x.id===id),title=$('eTitle').value.trim(),plan_date=$('eDate').value;
+ if(!i)return;
+ if(!title||!plan_date){toast('O item precisa de nome e dia.');return}
+ const patch={title,plan_date,plan_time:$('eTime').value||null,unit:$('eUnit').value,details:$('eDetails').value.trim(),updated_at:new Date().toISOString()};
+ const {error}=await CTX.client.from('boha_planner_items').update(patch).eq('id',id);
+ if(error){toast('Não foi possível salvar.');return}
+ Object.assign(i,patch);openId=null;render();toast('Item atualizado.');
+}
+async function del(id){
+ const i=ITEMS.find(x=>x.id===id);if(!i||!confirm(`Excluir “${i.title}” do planejador?`))return;
+ const {error}=await CTX.client.from('boha_planner_items').delete().eq('id',id);
+ if(error){toast('Não foi possível excluir.');return}
+ ITEMS=ITEMS.filter(x=>x.id!==id);openId=null;render();toast('Item excluído.');
+}
+document.addEventListener('click',e=>{
+ const f=e.target.closest('[data-filter]');if(f){filter=f.dataset.filter;openId=null;render();return}
+ const a=e.target.closest('[data-act]');if(!a)return;
+ const id=a.closest('.item').dataset.id,act=a.dataset.act;
+ if(act==='toggle')toggle(id);
+ else if(act==='open'){openId=openId===id?null:id;render();if(openId)$('eTitle').focus()}
+ else if(act==='save')saveEdit(id);
+ else if(act==='del')del(id);
+});
+document.addEventListener('submit',e=>{if(e.target.id==='addForm'){e.preventDefault();addItem()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='eTitle'){e.preventDefault();saveEdit(openId)}else if(e.key==='Escape'&&openId){openId=null;render()}});
+(async()=>{
+ if(!CTX||!CTX.client){$('page').innerHTML='<div class="state">Abra o A Fazer Planejador pelo <a href="../equipe.html#checklist" style="color:var(--y)">sistema interno da Boha</a>.</div>';return}
+ try{await load();window.bohaReload=load}
+ catch(err){
+  const msg=String(err&&err.message||'');
+  $('page').innerHTML='<div class="state">'+(/boha_planner_items|does not exist|schema cache/i.test(msg)
+   ?'O planejador ainda não foi ativado no banco de dados. Rode a migration <b>20261245_planejador.sql</b> no Supabase e atualize a página.'
+   :'Não foi possível carregar o planejador. Atualize a página.')+'</div>';
+ }
+})();
+</script>
+</body></html>
