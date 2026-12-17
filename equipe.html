@@ -600,7 +600,24 @@ const myUnits=()=>previewRole?(SCOPED_ROLES.includes(previewRole)?[previewUnit]:
 const myUnit=()=>{if(previewRole)return SCOPED_ROLES.includes(previewRole)?previewUnit:null;const l=myUnits();if(!l.length)return profile?.unit||null;return l.includes(activeUnit)?activeUnit:l[0]};
 const allowedUnits=()=>{const l=myUnits();return l.length?l:Object.keys(UNIT_NAMES)};
 const unitOptions=(sel,blank)=>(blank?`<option value="">${blank}</option>`:'')+Object.entries(UNIT_NAMES).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${v}</option>`).join('');
-const canModule=key=>!!effectiveRole()&&((key==='acessos'||key==='ordem')?effectiveRole()==='admin':ROLE_MODULES[effectiveRole()]===null||ROLE_MODULES[effectiveRole()]?.includes(key));
+// A Fazer Planejador: só estes dois e-mails veem a linha do tempo compartilhada
+// no lugar do "A fazer" pessoal. A chave continua 'checklist' (ordem dos cartões,
+// sino e notificações de tarefas seguem iguais); muda só título e destino.
+// Para todo o resto da equipe, nada muda. Na prévia de perfil, vale o perfil
+// testado, não o e-mail de quem testa.
+const PLANNER_EMAILS=['bohafitnessmarketing@gmail.com','matheuss0075535@gmail.com'];
+const isPlannerUser=()=>!previewRole&&PLANNER_EMAILS.includes(String(profile?.email||'').toLowerCase());
+const CHECKLIST_DEFAULT={src:'sistema/checklist.html',tag:'Pessoal',title:'A fazer',
+ desc:'Sua lista do que precisa ser feito, com aviso na hora marcada. Só você vê a sua.',
+ features:['Anote a tarefa em segundos','Dia, hora, detalhes e repetição','Aviso na hora que você marcou']};
+const PLANNER_MODULE={src:'sistema/planejador.html',tag:'Marketing',title:'A Fazer Planejador',
+ desc:'A linha do tempo do marketing: o que gravar, postar e resolver, dia a dia, nas 3 unidades.',
+ features:['Plano do dia em ordem de horário','Casa Branca, Santa Tereza, Macedônia e Rede','Marque o que já foi feito']};
+function applyPlannerModule(){
+ const m=MODULES.find(x=>x.key==='checklist');if(!m)return;
+ Object.assign(m,isPlannerUser()?PLANNER_MODULE:CHECKLIST_DEFAULT);
+}
+const canModule=key=>!!effectiveRole()&&((key==='acessos'||key==='ordem')?effectiveRole()==='admin':(key==='checklist'&&isPlannerUser())||ROLE_MODULES[effectiveRole()]===null||ROLE_MODULES[effectiveRole()]?.includes(key));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const visibleModules=()=>MODULES.filter(m=>canModule(m.key));
 const TZ='America/Sao_Paulo';
@@ -1019,6 +1036,7 @@ el('catBar').addEventListener('click',e=>{
  catFilter=b.dataset.cat;showMore=false;renderModules();
 });
 function renderModules(){
+ applyPlannerModule();
  if(curating&&curRole!==effectiveRole()){curating=false;document.documentElement.classList.remove('curating');el('curBar').hidden=true}
  renderRoleSwitch();renderUnitPick();renderCatBar();
  const wrap=el('modules');wrap.innerHTML='';
@@ -1081,14 +1099,14 @@ function metaText(m){
  if(m.key==='campanhas'){const k=stats.camp;if(!k)return 'Abrir módulo';return k.name?`${k.sales} matrícula${k.sales===1?'':'s'}${k.goalSales?' de '+k.goalSales:''} · ${k.tasksTotal?k.tasksDone+'/'+k.tasksTotal+' ações':'sem plano'}`:'Sem campanha em '+k.label}
  if(m.key==='instagram'){const k=stats.insta;if(!k)return 'Abrir módulo';return k.late.length?(k.isFri?'Hoje é dia de registrar: ':'Falta registrar: ')+k.late.join(', '):`Em dia · próximo registro sexta ${k.next.slice(8)}/${k.next.slice(5,7)}`}
  if(m.key==='mural'){const k=stats.mural;if(!k)return 'Abrir módulo';return k.n?`${k.n} de 8 folhas em ${k.label}`:`${k.label}: sem fotos ainda`}
- if(m.key==='checklist'){const k=stats.tasks;if(!k)return 'Abrir A fazer';return k.late?`${k.late} atrasada${k.late===1?'':'s'}`+(k.today?` · ${k.today} para hoje`:''):k.today?`${k.today} para hoje`:'Nada pendente hoje'}
+ if(m.key==='checklist'){if(isPlannerUser())return 'Abrir planejador';const k=stats.tasks;if(!k)return 'Abrir A fazer';return k.late?`${k.late} atrasada${k.late===1?'':'s'}`+(k.today?` · ${k.today} para hoje`:''):k.today?`${k.today} para hoje`:'Nada pendente hoje'}
  return 'Abrir módulo';
 }
 // Pendências por área (0 = nada a fazer, o aviso some). Usa os mesmos números que já aparecem no rodapé do cartão.
 function pendingOf(key){
  const n=v=>Math.max(0,Number(v)||0);
  switch(key){
-  case 'checklist':{const k=stats.tasks;return k?{n:n(k.late)+n(k.today),t:[k.late?k.late+' atrasada'+(k.late===1?'':'s'):'',k.today?k.today+' para hoje':''].filter(Boolean).join(' · ')}:null}
+  case 'checklist':{if(isPlannerUser())return null;const k=stats.tasks;return k?{n:n(k.late)+n(k.today),t:[k.late?k.late+' atrasada'+(k.late===1?'':'s'):'',k.today?k.today+' para hoje':''].filter(Boolean).join(' · ')}:null}
   case 'compras':{const k=stats.req;return k?{n:n(k.open),t:n(k.open)+' em aberto'+(k.urgent?' · '+k.urgent+' urgente'+(k.urgent===1?'':'s'):'')}:null}
   case 'central':{const k=stats.cen;return k?{n:n(k.open),t:n(k.open)+' em aberto'}:null}
   case 'rotina':{const k=stats.rot;return k&&k.mode==='self'?{n:Math.max(0,n(k.tot)-n(k.done)),t:Math.max(0,n(k.tot)-n(k.done))+' tarefa(s) de hoje por fazer'}:null}
