@@ -53,7 +53,7 @@ dialog{width:min(560px,calc(100% - 20px));max-height:calc(100dvh - 24px);border:
 .inp{width:100%;background:#1c1c1c;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;font-size:15px;outline:none;text-transform:none;letter-spacing:0;font-weight:500}.inp:focus{border-color:var(--y)}
 .kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px}.kinds button{border:1px solid var(--line2);border-radius:10px;padding:9px 10px;font-size:13px;display:flex;align-items:center;gap:7px}.kinds button[aria-pressed=true]{border-color:var(--y);background:rgba(255,240,0,.08)}
 .days{display:flex;gap:6px;flex-wrap:wrap}.days button{border:1px solid var(--line2);border-radius:99px;padding:5px 12px;font-size:13px;color:var(--muted)}.days button[aria-pressed=true]{border-color:var(--y);color:var(--y);background:rgba(255,240,0,.07)}
-.fm .err{color:var(--bad);font-size:13px;margin:10px 0 0;min-height:18px}.fm .foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
+.fm .wewarn{color:var(--warn);background:rgba(255,159,46,.1);border:1px solid rgba(255,159,46,.45);border-radius:10px;padding:10px 12px;font-size:13.5px;font-weight:600;margin:12px 0 0}.fm .err{color:var(--bad);font-size:13px;margin:10px 0 0;min-height:18px}.fm .foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
 .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:#1b1b1b;border:1px solid rgba(255,240,0,.45);padding:11px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s var(--ease);z-index:40;max-width:calc(100vw - 32px)}.toast.show{opacity:1;transform:translate(-50%,0)}
 .pr-title{display:none}
 @media (max-width:760px){.page{padding:16px 16px 70px}.nav{margin-left:0;width:100%;justify-content:space-between}.fm .row{grid-template-columns:1fr}}
@@ -78,6 +78,7 @@ dialog{width:min(560px,calc(100% - 20px));max-height:calc(100dvh - 24px);border:
  <div class="row" id="s_times"><label class="l">Entrada<small>Em branco = horário padrão</small><input class="inp" type="time" id="s_start"></label><label class="l">Saída<small>Em branco = horário padrão</small><input class="inp" type="time" id="s_end"></label></div>
  <div class="row"><label class="l full">Observação<small>Opcional. Ex.: cobre a Maria, curso, reunião</small><input class="inp" id="s_note" maxlength="120" autocomplete="off"></label></div>
  <div class="row"><div class="full"><label class="l" style="margin-bottom:6px">Aplicar também em <small>(mesmo turno e horário)</small></label><div class="days" id="s_days"></div></div></div>
+ <p class="wewarn" id="s_wewarn" role="alert" hidden></p>
  <p class="err" id="s_err" role="alert"></p>
  <div class="foot"><span><button type="button" class="btn-g danger" id="s_clear">Limpar</button></span><span style="display:flex;gap:8px"><button type="button" class="btn-g" data-close="sdlg">Cancelar</button><button type="submit" class="btn-y" id="s_save">Salvar</button></span></div>
 </form></dialog>
@@ -225,18 +226,52 @@ function openShift(eid,d){
  $('s_start').value=hhmm(s?.start_time);$('s_end').value=hhmm(s?.end_time);$('s_note').value=s?.note||'';$('s_err').textContent='';
  const week=Array.from({length:7},(_,i)=>addDays(S.week,i)).filter(x=>x!==d);
  $('s_days').innerHTML=week.map(x=>`<button type="button" data-sday="${x}" aria-pressed="false">${DOW[wd(x)]} ${+x.slice(8)}</button>`).join('');
- drawKinds();$('s_clear').hidden=!s;$('sdlg').showModal();
+ drawKinds();$('s_clear').hidden=!s;$('s_wewarn').hidden=true;$('sdlg').showModal();checkWeekend();
 }
 function drawKinds(){
  $('s_kinds').innerHTML=Object.entries(KINDS).map(([k,v])=>`<button type="button" data-skind="${k}" aria-pressed="${sKind===k}"><i class="kdot" style="background:${v.c}"></i>${v.l}</button>`).join('');
  $('s_times').hidden=!KINDS[sKind].work;
  $('s_start').placeholder=KINDS[sKind].t?KINDS[sKind].t[0]:'';
 }
+/* ---------- aviso: 3+ dos últimos 4 finais de semana ---------- */
+const satOf=d=>addDays(mondayOf(d),5);
+let weToken=0;
+async function checkWeekend(){
+ const el=$('s_wewarn');if(!editS)return;
+ if(!KINDS[sKind].work){editS.weWarn=null;el.hidden=true;return}
+ const dates=[editS.d,...[...$('s_days').querySelectorAll('[aria-pressed="true"]')].map(b=>b.dataset.sday)];
+ const sats=[...new Set(dates.filter(d=>wd(d)===0||wd(d)===6).map(satOf))].sort();
+ if(!sats.length){editS.weWarn=null;el.hidden=true;return}
+ const tok=++weToken,eid=editS.eid;
+ try{
+  const {data,error}=await CTX.client.from('boha_shifts').select('work_date,kind')
+   .eq('employee_id',eid).in('kind',WORK)
+   .gte('work_date',addDays(sats[0],-28)).lte('work_date',addDays(sats[sats.length-1],-1));
+  if(error)throw error;
+  if(tok!==weToken||!editS||editS.eid!==eid)return;
+  const worked=new Set((data||[]).filter(x=>wd(x.work_date)===0||wd(x.work_date)===6).map(x=>satOf(x.work_date)));
+  let worst=null;
+  for(const sat of sats){
+   const prev=[7,14,21,28].map(n=>addDays(sat,-n)).filter(x=>worked.has(x)).sort();
+   if(prev.length>=3&&(!worst||prev.length>worst.prev.length))worst={sat,prev};
+  }
+  if(!worst){editS.weWarn=null;el.hidden=true;return}
+  const e=EMPS.find(x=>x.id===eid),first=(e?.name||'O colaborador').split(' ')[0];
+  const list=worst.prev.map(x=>dm(x)+'–'+dm(addDays(x,1))).join(', ');
+  editS.weWarn={count:worst.prev.length,msg:`⚠ ${first} já trabalhou em ${worst.prev.length} dos últimos 4 finais de semana (${list}). Escalar também neste final de semana?`};
+  el.textContent=editS.weWarn.msg;el.hidden=false;
+ }catch{
+  if(tok!==weToken)return;
+  editS.weWarn=null;el.hidden=true;toast('Não foi possível conferir os finais de semana anteriores.');
+ }
+}
 $('sform').addEventListener('submit',async e=>{
  e.preventDefault();const err=t=>{$('s_err').textContent=t};if(!editS)return;
  const w=KINDS[sKind].work,st=w?$('s_start').value:'',en=w?$('s_end').value:'';
  if((st&&!en)||(!st&&en))return err('Preencha entrada e saída, ou deixe as duas em branco.');
  const dates=[editS.d,...[...$('s_days').querySelectorAll('[aria-pressed="true"]')].map(b=>b.dataset.sday)];
+ await checkWeekend();
+ if(editS.weWarn&&!confirm(editS.weWarn.msg+'\n\nSalvar mesmo assim?'))return;
  const rows=dates.map(d=>({employee_id:editS.eid,work_date:d,kind:sKind,start_time:st||null,end_time:en||null,note:$('s_note').value.trim().slice(0,120)}));
  const b=$('s_save');b.disabled=true;
  const {data,error}=await CTX.client.from('boha_shifts').upsert(rows,{onConflict:'employee_id,work_date'}).select();
@@ -270,8 +305,8 @@ document.addEventListener('click',e=>{
  if(b=t.closest('[data-mo]')){const y=+S.month.slice(0,4),m=+S.month.slice(5,7)-1+ +b.dataset.mo,d=new Date(Date.UTC(y,m,1));S.month=d.toISOString().slice(0,7)+'-01';load().catch(()=>render());return}
  if(b=t.closest('[data-wk]')){S.week=addDays(S.week,7*+b.dataset.wk);render();return}
  if(b=t.closest('[data-cell]')){const [eid,d]=b.dataset.cell.split('|');openShift(eid,d);return}
- if(b=t.closest('[data-skind]')){sKind=b.dataset.skind;drawKinds();return}
- if(b=t.closest('[data-sday]')){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');return}
+ if(b=t.closest('[data-skind]')){sKind=b.dataset.skind;drawKinds();checkWeekend();return}
+ if(b=t.closest('[data-sday]')){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');checkWeekend();return}
  if(t.closest('[data-copyprev]')){copyPrev();return}
  if(t.closest('[data-print]')){window.print();return}
 });
