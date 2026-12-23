@@ -33,6 +33,7 @@
 .datebar button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:99px;padding:4px 11px;font-size:12px;color:#cfcfcf;background:transparent;cursor:pointer}
 .datebar button i{width:9px;height:9px;border-radius:50%;display:block}.datebar button[aria-pressed=false]{opacity:.42}.datebar button:hover{border-color:#777}
 .mk{display:block;width:100%;text-align:left;border:0;border-left:3px solid var(--c);background:rgba(255,255,255,.045);color:#e6e6e6;border-radius:4px;padding:2px 5px;margin:3px 0 0;font-size:10.5px;line-height:1.25;cursor:pointer;overflow-wrap:anywhere}
+.mkrow{display:flex;gap:2px;align-items:stretch;margin:3px 0 0}.mkrow .mk{margin:0;flex:1;min-width:0}.mkx{border:0;background:transparent;color:#888;font-size:12px;line-height:1;padding:0 3px;cursor:pointer;border-radius:4px}.mkx:hover{color:#ff7a70;background:rgba(255,255,255,.08)}
 .mk:hover{background:rgba(255,255,255,.1)}.mk small{display:block;color:#9a9a9a;font-size:9.5px}
 .mk.fit{background:rgba(255,240,0,.09)}.day.hol .day-head>span{color:#ff7a70;font-weight:800}
 @media(max-width:1020px){.layout{grid-template-columns:1fr}.ideas{position:static;max-height:none}.hbtn-ideas{display:inline-block}}
@@ -76,24 +77,40 @@ $('form').addEventListener('submit',async e=>{e.preventDefault();const rawLink=$
 const DATAS=[["2026-12-21","Dia Nacional do Atleta","fit"],["2026-12-21","Início do verão","fit"],["2026-12-24","Véspera de Natal","fac"],["2026-12-25","Natal","nac"],["2026-12-31","Véspera de Ano Novo","fac"],["2026-12-31","Corrida de São Silvestre","fit"],["2027-01-01","Confraternização Universal","nac"],["2027-01-25","Aniversário de São Paulo","mun",["ma"]],["2027-02-06","Dia Mundial do Muay Thai","fit"],["2027-02-08","Carnaval","fac"],["2027-02-09","Carnaval","fac"],["2027-02-10","Quarta-feira de Cinzas","fac"],["2027-02-10","Dia do Atleta Profissional","fit"],["2027-02-18","Aniversário de Embu das Artes","mun",["cb", "te"]],["2027-02-19","Dia do Esportista","fit"],["2027-03-10","Dia de Combate ao Sedentarismo","fit"],["2027-03-26","Paixão de Cristo","nac"],["2027-03-28","Páscoa","rel"],["2027-03-31","Dia da Saúde e Nutrição","fit"],["2027-04-06","Dia Mundial da Atividade Física","fit"],["2027-04-06","Dia Internacional do Esporte","fit"],["2027-04-07","Dia Mundial da Saúde","fit"],["2027-04-21","Tiradentes","nac"],["2027-04-29","Dia Internacional da Dança","fit"],["2027-05-01","Dia do Trabalho","nac"],["2027-05-26","Dia do Desafio","fit"],["2027-05-27","Corpus Christi","mun"],["2027-06-02","Dia Mundial da Corrida","fit"],["2027-06-03","Dia Mundial da Bicicleta","fit"],["2027-06-12","Dia Mundial do Bem-Estar","fit"],["2027-06-21","Dia Internacional do Yoga","fit"],["2027-06-23","Dia Nacional do Esporte","fit"],["2027-06-23","Dia Olímpico","fit"],["2027-07-09","Revolução Constitucionalista","est"],["2027-07-19","Dia Nacional do Futebol","fit"],["2027-08-05","Dia Nacional da Saúde","fit"],["2027-08-31","Dia do Nutricionista","fit"],["2027-09-01","Dia do Profissional de Educação Física","fit"],["2027-09-07","Independência do Brasil","nac"],["2027-09-08","Dia Mundial da Fisioterapia","fit"],["2027-09-22","Dia Nacional do Atleta Paralímpico","fit"],["2027-10-07","Nossa Senhora do Rosário (padroeira de Embu)","mun",["cb", "te"]],["2027-10-12","Nossa Senhora Aparecida","nac"],["2027-10-13","Dia do Fisioterapeuta","fit"],["2027-10-28","Dia do Servidor Público","fac"],["2027-10-30","Dia do Fisiculturista","fit"],["2027-11-02","Finados","nac"],["2027-11-15","Proclamação da República","nac"],["2027-11-20","Consciência Negra","nac"],["2027-12-21","Dia Nacional do Atleta","fit"],["2027-12-21","Início do verão","fit"],["2027-12-24","Véspera de Natal","fac"],["2027-12-25","Natal","nac"],["2027-12-31","Véspera de Ano Novo","fac"],["2027-12-31","Corrida de São Silvestre","fit"]];
 const DTYPES={fit:['Fitness','#fff000'],nac:['Feriado nacional','#ff5a4f'],est:['Feriado estadual','#6aa9ff'],mun:['Feriado municipal','#b78bff'],fac:['Ponto facultativo','#9aa0a6'],rel:['Data religiosa','#d9d9d9']};
 const USHORT={cb:'CB',te:'TRZ',ma:'MCD'};
+let HIDDEN=new Set();const markKey=(d,n)=>d+'|'+n;
 let DSHOW={fit:1,nac:1,est:1,mun:1,fac:1,rel:1};try{const v=JSON.parse(localStorage.getItem('boha_cal_types')||'null');if(v&&typeof v==='object')DSHOW={...DSHOW,...v}}catch{}
 const nrm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function marksOf(key){
- return DATAS.filter(([d,n,t,us])=>d===key&&DSHOW[t]&&(!us||unit==='all'||us.includes(unit))).filter(([d,n,t])=>{
+ return DATAS.filter(([d,n,t,us])=>d===key&&!HIDDEN.has(markKey(d,n))&&DSHOW[t]&&(!us||unit==='all'||us.includes(unit))).filter(([d,n,t])=>{
   if(t!=='fit')return true; // data fitness já virou pauta? então a própria pauta mostra o dia
   const nn=nrm(n);return !ITEMS.some(x=>x.planned_date===key&&uHas(x)&&nrm(x.title).includes(nn))});
 }
 function marksHTML(key){
- return marksOf(key).map(([d,n,t,us])=>`<button type="button" class="mk ${t}" style="--c:${DTYPES[t][1]}" data-mark="${esc(n)}" data-mdate="${key}" data-munits="${us?us.join(','):''}" title="${esc(DTYPES[t][0])}${us?' · '+us.map(u=>unitName(u)).join(' e '):''} — clique para criar uma pauta">${esc(n)}${us&&unit==='all'&&us.length<3?`<small>${us.map(u=>USHORT[u]).join(' e ')}</small>`:''}</button>`).join('');
+ return marksOf(key).map(([d,n,t,us])=>`<span class="mkrow"><button type="button" class="mk ${t}" style="--c:${DTYPES[t][1]}" data-mark="${esc(n)}" data-mdate="${key}" data-munits="${us?us.join(','):''}" title="${esc(DTYPES[t][0])}${us?' · '+us.map(u=>unitName(u)).join(' e '):''} — clique para criar uma pauta">${esc(n)}${us&&unit==='all'&&us.length<3?`<small>${us.map(u=>USHORT[u]).join(' e ')}</small>`:''}</button><button type="button" class="mkx" data-mark-hide="${esc(n)}" data-mdate="${key}" title="Tirar esta data do calendário para todo mundo" aria-label="Tirar ${esc(n)} do calendário para todo mundo">×</button></span>`).join('');
 }
 const isHol=key=>DATAS.some(([d,n,t,us])=>d===key&&['nac','est','mun'].includes(t)&&DSHOW[t]&&(!us||unit==='all'||us.includes(unit)));
-function dateBar(){return `<div class="datebar" role="group" aria-label="Datas no calendário"><span class="dl">Datas:</span>${Object.entries(DTYPES).map(([k,[l,c]])=>`<button type="button" data-dtype="${k}" aria-pressed="${DSHOW[k]?'true':'false'}"><i style="background:${c}"></i>${l}</button>`).join('')}</div>`}
+function dateBar(){return `<div class="datebar" role="group" aria-label="Datas no calendário"><span class="dl">Datas:</span>${Object.entries(DTYPES).map(([k,[l,c]])=>`<button type="button" data-dtype="${k}" aria-pressed="${DSHOW[k]?'true':'false'}"><i style="background:${c}"></i>${l}</button>`).join('')}${HIDDEN.size?`<button type="button" data-mark-restore title="Voltar a mostrar as datas tiradas do calendário">↩ Datas tiradas (${HIDDEN.size})</button>`:''}</div>`}
 document.addEventListener('click',e=>{
  const tg=e.target.closest('[data-dtype]');
  if(tg){const k=tg.dataset.dtype;DSHOW[k]=DSHOW[k]?0:1;try{localStorage.setItem('boha_cal_types',JSON.stringify(DSHOW))}catch{}render();return}
+ const hx=e.target.closest('[data-mark-hide]');
+ if(hx){e.stopPropagation();hideMark(hx.dataset.mdate,hx.dataset.markHide);return}
+ if(e.target.closest('[data-mark-restore]')){restoreMarks();return}
  const mk=e.target.closest('[data-mark]');
  if(mk){e.stopPropagation();open(null,mk.dataset.mdate);$('title').value=mk.dataset.mark;setUnits(mk.dataset.munits?mk.dataset.munits.split(','):(unit!=='all'?[unit]:ALLU))}
 },true);
+async function hideMark(date,title){
+ if(!confirm('Tirar "'+title+'" ('+fromDate(date).toLocaleDateString('pt-BR')+') do calendário para todo mundo que tem acesso?'))return;
+ const {error}=await CTX.client.from('boha_editorial_hidden_marks').insert({mark_date:date,title});
+ if(error){toast('Não foi possível tirar a data. A migration 20261247 já foi rodada?');return}
+ HIDDEN.add(markKey(date,title));render();toast('Data tirada do calendário para todo mundo.');
+}
+async function restoreMarks(){
+ if(!confirm('Voltar a mostrar todas as datas tiradas do calendário?'))return;
+ const {error}=await CTX.client.from('boha_editorial_hidden_marks').delete().gte('mark_date','2000-01-01');
+ if(error){toast('Não foi possível restaurar as datas.');return}
+ HIDDEN.clear();render();toast('Datas restauradas.');
+}
 const ALLU=['cb','te','ma'];
 const uOf=x=>x.units&&x.units.length?x.units:[x.unit];
 const uHas=x=>unit==='all'||uOf(x).includes(unit);
@@ -235,7 +252,20 @@ document.addEventListener('click',async e=>{
 document.addEventListener('change',e=>{if(e.target.id==='a_in'||e.target.id==='i_in'){const key=e.target.id[0];attAdd(key,[...e.target.files]);e.target.value=''}});
 ['a','i'].forEach(key=>{const z=$(key+'_dz');['dragenter','dragover'].forEach(ev=>z.addEventListener(ev,e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();z.classList.add('over')}}));z.addEventListener('dragleave',()=>z.classList.remove('over'));z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('over');attAdd(key,[...(e.dataTransfer?.files||[])])})});
 $('link').addEventListener('input',()=>{const u=safeUrl(/^https?:\/\//i.test($('link').value.trim())?$('link').value.trim():'https://'+$('link').value.trim());$('linkGo').hidden=!($('link').value.trim()&&u);if(u)$('linkGo').href=u});
-let refreshT=setInterval(async()=>{if($('dlg').open||$('idlg').open)return;await signFiles();render()},45*60*1000);
-(async()=>{if(!CTX?.canModule?.('calendario')){$('app').innerHTML='<div class="empty">Calendário editorial não liberado para seu perfil.</div>';return}try{const [items,staff,ideas,files]=await Promise.all([CTX.client.from('boha_editorial_items').select('*').order('planned_date'),CTX.loadEmployees().catch(()=>[]),CTX.client.from('boha_editorial_ideas').select('*').order('created_at',{ascending:false}).limit(500),CTX.client.from('boha_editorial_files').select('*').order('created_at').limit(3000)]);if(items.error)throw items.error;ITEMS=items.data||[];PEOPLE=staff||[];IDEAS=ideas.error?[]:(ideas.data||[]);FILES=files.error?[]:(files.data||[]);await signFiles();render()}catch{$('app').innerHTML='<div class="empty">Não foi possível carregar o calendário editorial.</div>'}})();
+async function loadAll(first){
+ const [items,staff,ideas,files,hidden]=await Promise.all([CTX.client.from('boha_editorial_items').select('*').order('planned_date'),first?CTX.loadEmployees().catch(()=>[]):Promise.resolve(PEOPLE),CTX.client.from('boha_editorial_ideas').select('*').order('created_at',{ascending:false}).limit(500),CTX.client.from('boha_editorial_files').select('*').order('created_at').limit(3000),CTX.client.from('boha_editorial_hidden_marks').select('*').then(r=>r,()=>({data:null,error:true}))]);
+ if(items.error)throw items.error;
+ ITEMS=items.data||[];if(first)PEOPLE=staff||[];IDEAS=ideas.error?IDEAS:(ideas.data||[]);FILES=files.error?FILES:(files.data||[]);
+ if(!hidden.error)HIDDEN=new Set((hidden.data||[]).map(h=>markKey(h.mark_date,h.title)));
+ await signFiles();
+}
+// Sincronização: o calendário é o mesmo para todo mundo com acesso; recarrega
+// os dados compartilhados a cada minuto e ao voltar para a aba, sem recarregar a página.
+let syncing=false;
+async function syncNow(){if(syncing||$('dlg').open||$('idlg').open||dragId||dragItem)return;syncing=true;try{await loadAll(false);render()}catch{}finally{syncing=false}}
+setInterval(syncNow,60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+window.addEventListener('focus',syncNow);
+(async()=>{if(!CTX?.canModule?.('calendario')){$('app').innerHTML='<div class="empty">Calendário editorial não liberado para seu perfil.</div>';return}try{await loadAll(true);render()}catch{$('app').innerHTML='<div class="empty">Não foi possível carregar o calendário editorial.</div>'}})();
 </script><script src="../tour-steps.js?v=20261231t"></script><script src="../tour.js?v=20261231t"></script>
 </body></html>
