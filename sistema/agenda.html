@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>BOHA · Agendamentos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="rd.css?v=20261239">
+<link rel="stylesheet" href="rd.css?v=20261246">
 <style>
 .page{max-width:1320px}
 .lay{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;margin-top:16px;align-items:start}
@@ -33,11 +33,11 @@
 <div class="page" id="page"><div class="state">Carregando…</div></div>
 <dialog id="dlg" aria-labelledby="dlgTitle"><form class="fm" id="form" novalidate></form></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="rd-common.js?v=20261239"></script>
+<script src="rd-common.js?v=20261246"></script>
 <script>
 'use strict';
-const {CTX,$,esc,today,addDays,dm,MNAME,WDS,cap,UNITS,tagOf,tagHTML,toast,digits,waLink}=RD;
-let S={unit:null,month:today().slice(0,8)+'01',sel:today(),who:'all'},ROWS=[],TEAM=[],ME='',ROLE='',editing=null;
+const {CTX,$,esc,today,addDays,dm,MNAME,WDS,cap,UNITS,tagOf,tagHTML,toast,digits,waLink,ORIGINS,FUNNEL,LOST,CHANNELS,OUTCOMES,opts,fuDay}=RD;
+let S={unit:null,month:today().slice(0,8)+'01',sel:today(),who:'all'},ROWS=[],DUE=[],TEAM=[],ME='',ROLE='',editing=null,fuRow=null;
 const STAT={agendado:['Agendado','y'],compareceu:['Compareceu','g'],faltou:['Faltou','r'],cancelado:['Cancelado','']};
 const person=e=>TEAM.find(t=>t.email===e)||{email:e,name:''};
 const canEdit=r=>ROLE==='gerente'||ROLE==='admin'||r.created_by===ME||r.consultant_email===ME;
@@ -49,8 +49,10 @@ function gridRange(){
 async function loadTeam(){try{TEAM=await RD.team(S.unit)}catch{TEAM=[]}}
 async function load(){
  const g=gridRange();
- const {data,error}=await CTX.client.from('boha_ag_appointments').select('*').eq('unit',S.unit).gte('appt_date',g.a).lte('appt_date',g.b).order('appt_date').order('appt_time').limit(3000);
- if(error)throw error;ROWS=data||[];
+ const [a,b]=await Promise.all([
+  CTX.client.from('boha_ag_appointments').select('*').eq('unit',S.unit).gte('appt_date',g.a).lte('appt_date',g.b).order('appt_date').order('appt_time').limit(3000),
+  CTX.client.from('boha_ag_appointments').select('*').eq('unit',S.unit).not('next_followup_at','is',null).not('funnel_status','in','(matriculado,perdido)').order('next_followup_at').limit(500)]);
+ if(a.error)throw a.error;ROWS=a.data||[];DUE=b.error?[]:(b.data||[]);
 }
 async function reload(){try{await load();render()}catch{$('page').innerHTML='<div class="state">Não foi possível carregar. Atualize a página.</div>'}}
 const vis=()=>ROWS.filter(r=>S.who==='all'||r.consultant_email===S.who);
@@ -74,14 +76,21 @@ function calendar(){
 }
 function apCard(r){
  const p=person(r.consultant_email),c=tagOf({...p,name:p.name||r.consultant_name}).color,ed=canEdit(r),st=STAT[r.status]||STAT.agendado;
- return `<article class="ap" style="--c:${esc(c)}"><div class="t"><span class="hr">${hm(r.appt_time)}</span><span class="nm">${esc(r.name)}</span>${tagHTML({...p,name:p.name||r.consultant_name})}<span class="pill ${st[1]}">${st[0]}</span></div>
- <small>${waLink(r.phone)?`<a href="${esc(waLink(r.phone))}" target="_blank" rel="noopener" style="color:var(--y)">${esc(r.phone)}</a>`:esc(r.phone)}${r.note?' · '+esc(r.note):''}</small>
- ${ed?`<div class="st"><button class="btn-g sm" data-st="compareceu" data-id="${r.id}">Compareceu</button><button class="btn-g sm" data-st="faltou" data-id="${r.id}">Faltou</button><button class="btn-g sm" data-st="cancelado" data-id="${r.id}">Cancelar</button><button class="btn-g sm" data-edit="${r.id}">Editar</button><button class="btn-g sm danger" data-del="${r.id}">Excluir</button></div>`:'<small style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700">só leitura</small>'}</article>`;
+ const fn=FUNNEL[r.funnel_status]||FUNNEL.novo;
+ return `<article class="ap" style="--c:${esc(c)}"><div class="t"><span class="hr">${hm(r.appt_time)}</span><span class="nm">${esc(r.name)}</span>${tagHTML({...p,name:p.name||r.consultant_name})}<span class="pill ${st[1]}">${st[0]}</span><span class="pill ${fn[1]}">${fn[0]}</span>${r.origin?`<span class="pill">${esc(ORIGINS[r.origin]||r.origin)}</span>`:''}</div>
+ <small>${waLink(r.phone)?`<a href="${esc(waLink(r.phone))}" target="_blank" rel="noopener" style="color:var(--y)">${esc(r.phone)}</a>`:esc(r.phone)}${r.origin_detail?' · '+esc(r.origin_detail):''}${r.note?' · '+esc(r.note):''}${r.next_followup_at&&!['matriculado','perdido'].includes(r.funnel_status)?' · retorno '+dm(fuDay(r.next_followup_at)):''}</small>
+ ${ed?`<div class="st"><button class="btn-g sm" data-st="compareceu" data-id="${r.id}">Compareceu</button><button class="btn-g sm" data-st="faltou" data-id="${r.id}">Faltou</button><button class="btn-g sm" data-st="cancelado" data-id="${r.id}">Cancelar</button><button class="btn-g sm" data-fu="${r.id}">Registrar contato</button><button class="btn-g sm" data-edit="${r.id}">Editar</button><button class="btn-g sm danger" data-del="${r.id}">Excluir</button></div>`:'<small style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700">só leitura</small>'}</article>`;
+}
+function fuPanel(){
+ const t=today(),mine=DUE.filter(r=>(S.who==='all'||r.consultant_email===S.who)&&fuDay(r.next_followup_at)<=t);
+ const late=mine.filter(r=>fuDay(r.next_followup_at)<t),now=mine.filter(r=>fuDay(r.next_followup_at)===t);
+ const item=r=>{const p=person(r.consultant_email),fn=FUNNEL[r.funnel_status]||FUNNEL.novo;return `<article class="ap" style="--c:${esc(tagOf({...p,name:p.name||r.consultant_name}).color)}"><div class="t"><span class="nm">${esc(r.name)}</span>${tagHTML({...p,name:p.name||r.consultant_name})}<span class="pill ${fn[1]}">${fn[0]}</span></div><small>retorno ${dm(fuDay(r.next_followup_at))}${r.origin?' · '+esc(ORIGINS[r.origin]||r.origin):''} · ${waLink(r.phone)?`<a href="${esc(waLink(r.phone))}" target="_blank" rel="noopener" style="color:var(--y)">${esc(r.phone)}</a>`:esc(r.phone)}</small>${canEdit(r)?`<div class="st"><button class="btn-g sm" data-fu="${r.id}">Registrar contato</button></div>`:''}</article>`};
+ return `<div class="box"><h3 class="display">Follow-ups</h3><small style="color:var(--muted)">${late.length} vencido${late.length===1?'':'s'} · ${now.length} para hoje</small>${late.length?`<p class="err" style="margin:8px 0 0">Vencidos</p>`+late.map(item).join(''):''}${now.length?`<p style="margin:8px 0 0;font-weight:800">Hoje</p>`+now.map(item).join(''):''}${!mine.length?'<div class="empty">Nenhum retorno vencido ou para hoje. 🎉</div>':''}</div>`;
 }
 function side(){
  const l=vis().filter(r=>r.appt_date===S.sel),act=l.filter(r=>r.status!=='cancelado').length;
  return `<aside class="side"><div class="box"><h3 class="display">${cap(RD.WD[RD.dowOf(S.sel)])}, ${dm(S.sel)}</h3><small style="color:var(--muted)">${act} agendamento${act===1?'':'s'}${S.sel===today()?' · hoje':''}</small>
- ${l.map(apCard).join('')||'<div class="empty">Nada agendado neste dia.</div>'}<div style="margin-top:10px"><button class="btn-y" data-new="${S.sel}" style="width:100%">+ Agendar neste dia</button></div></div></aside>`;
+ ${l.map(apCard).join('')||'<div class="empty">Nada agendado neste dia.</div>'}<div style="margin-top:10px"><button class="btn-y" data-new="${S.sel}" style="width:100%">+ Agendar neste dia</button></div></div>${fuPanel()}</aside>`;
 }
 function render(){$('page').innerHTML=head()+`<div class="lay"><div>${calendar()}</div>${side()}</div>`}
 
@@ -96,19 +105,37 @@ function openForm(date,row){
  <label>Telefone<input class="inp" id="f_phone" inputmode="tel" autocomplete="off" placeholder="(35) 99999-0000" value="${esc(row?.phone||'')}"></label>
  <label>Consultora que agendou<small>Sua etiqueta já vem marcada</small><select class="inp" id="f_cons">${TEAM.map(t=>`<option value="${esc(t.email)}"${t.email===cons?' selected':''}>${esc(tagOf(t).label)}${t.name&&tagOf(t).label!==RD.first(t.name)?' · '+esc(RD.first(t.name)):''}</option>`).join('')}</select></label>
  <label>Dia<input class="inp" type="date" id="f_date" value="${d0}"></label><label>Horário<input class="inp" type="time" id="f_time" value="${row?hm(row.appt_time):''}"></label>
+ <label>Origem/canal<small>Por onde o lead chegou</small><select class="inp" id="f_origin">${opts(ORIGINS,row?.origin||'','Escolha…')}</select></label>
+ <label>Detalhe da origem<small>Opcional. Ex.: campanha, quem indicou</small><input class="inp" id="f_detail" maxlength="80" autocomplete="off" value="${esc(row?.origin_detail||'')}"></label>
+ <label>Etapa do funil<select class="inp" id="f_funnel">${opts(FUNNEL,row?.funnel_status||'agendado')}</select></label>
+ <label>Próximo retorno<small>Opcional</small><input class="inp" type="date" id="f_next" value="${row?.next_followup_at?fuDay(row.next_followup_at):''}"></label>
+ <label class="full" id="f_lost_wrap" hidden>Motivo da perda<select class="inp" id="f_lost">${opts(LOST,row?.lost_reason||'','Escolha…')}</select></label>
  <label class="full">Observação<small>Opcional. Ex.: aula experimental, avaliação, visita</small><input class="inp" id="f_note" maxlength="200" autocomplete="off" value="${esc(row?.note||'')}"></label>
  ${row?`<label class="full">Situação<select class="inp" id="f_st">${Object.entries(STAT).map(([k,v])=>`<option value="${k}"${row.status===k?' selected':''}>${v[0]}</option>`).join('')}</select></label>`:''}</div>
  <p class="err" id="f_err" role="alert"></p><div class="foot"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn-g" id="f_cancel">Cancelar</button><button type="submit" class="btn-y" id="f_save">Salvar</button></span></div>`;
+ const syncLost=()=>{$('f_lost_wrap').hidden=$('f_funnel').value!=='perdido'};$('f_funnel').onchange=syncLost;syncLost();
  $('f_cancel').onclick=()=>$('dlg').close();
  $('dlg').showModal();$('dlg').scrollTop=0;setTimeout(()=>$('f_name').focus(),30);
 }
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 $('form').addEventListener('submit',async e=>{
  e.preventDefault();const err=m=>{$('f_err').textContent=m};
- const p={unit:S.unit,name:$('f_name').value.trim(),phone:$('f_phone').value.trim(),appt_date:$('f_date').value,appt_time:$('f_time').value,consultant_email:$('f_cons').value,note:$('f_note').value.trim()};
+ if(fuRow){
+  const p={appointment_id:fuRow.id,channel:$('u_channel').value,outcome:$('u_outcome').value,note:$('u_note').value.trim(),next_followup_at:$('u_next').value?$('u_next').value+'T12:00:00-03:00':null,lost_reason:$('u_outcome').value==='perdeu_interesse'?($('u_lost').value||null):null};
+  if(p.outcome==='perdeu_interesse'&&!p.lost_reason)return err('Informe o motivo da perda.');
+  const btn=$('f_save');btn.disabled=true;
+  try{const {error}=await CTX.client.rpc('boha_lead_followup_save',{p});
+   if(error){err(error.message&&error.message.length<160?error.message:'Não foi possível salvar.');return}
+   fuRow=null;$('dlg').close();await reload();toast('Contato registrado.');
+  }catch{err('Falha de conexão. Tente de novo.')}finally{btn.disabled=false}
+  return;
+ }
+ const p={unit:S.unit,name:$('f_name').value.trim(),phone:$('f_phone').value.trim(),appt_date:$('f_date').value,appt_time:$('f_time').value,consultant_email:$('f_cons').value,note:$('f_note').value.trim(),origin:$('f_origin').value||null,origin_detail:$('f_detail').value.trim()||null,funnel_status:$('f_funnel').value,lost_reason:$('f_funnel').value==='perdido'?($('f_lost').value||null):null,next_followup_at:$('f_next').value?$('f_next').value+'T12:00:00-03:00':null};
  if(editing){p.id=editing.id;p.status=$('f_st').value}
  if(!p.name)return err('Informe o nome.');if(digits(p.phone).length<8)return err('Informe o telefone com DDD.');
  if(!p.appt_date)return err('Escolha o dia.');if(!p.appt_time)return err('Escolha o horário.');
+ if(!p.origin)return err('Informe a origem/canal do lead.');
+ if(p.funnel_status==='perdido'&&!p.lost_reason)return err('Informe o motivo da perda.');
  const btn=$('f_save');btn.disabled=true;
  try{
   const {error}=await CTX.client.rpc('boha_ag_save',{p});
@@ -117,8 +144,27 @@ $('form').addEventListener('submit',async e=>{
  }catch{err('Falha de conexão. Tente de novo.')}finally{btn.disabled=false}
 });
 async function setStatus(r,st){
- const p={id:r.id,appt_date:r.appt_date,appt_time:hm(r.appt_time),name:r.name,phone:r.phone,consultant_email:r.consultant_email,note:r.note,status:st};
+ const funnel=st==='compareceu'&&!['proposta','matriculado'].includes(r.funnel_status)?'compareceu':st==='faltou'&&!['matriculado','perdido'].includes(r.funnel_status)?'em_contato':r.funnel_status;
+ const next=st==='faltou'&&!r.next_followup_at?addDays(today(),1)+'T12:00:00-03:00':r.next_followup_at;
+ const p={id:r.id,appt_date:r.appt_date,appt_time:hm(r.appt_time),name:r.name,phone:r.phone,consultant_email:r.consultant_email,note:r.note,status:st,origin:r.origin,origin_detail:r.origin_detail,funnel_status:funnel,lost_reason:r.lost_reason,next_followup_at:next};
  const {error}=await CTX.client.rpc('boha_ag_save',{p});if(error){toast('Não foi possível atualizar.');return}await reload();
+}
+function openFu(r){
+ fuRow=r;editing=null;
+ $('form').innerHTML=`<h2 class="display" id="dlgTitle">Registrar contato</h2><p class="help">${esc(r.name)} · ${esc(r.phone)}${r.origin?' · '+esc(ORIGINS[r.origin]||r.origin):''}</p>
+ <div class="row"><label>Canal<select class="inp" id="u_channel">${opts(CHANNELS,'whatsapp')}</select></label>
+ <label>Resultado<select class="inp" id="u_outcome">${opts(OUTCOMES,'respondeu')}</select></label>
+ <label>Próximo retorno<small>Sem resposta sem data = próximo dia útil</small><input class="inp" type="date" id="u_next"></label>
+ <label id="u_lost_wrap" hidden>Motivo da perda<select class="inp" id="u_lost">${opts(LOST,'','Escolha…')}</select></label>
+ <label class="full">Nota<small>Opcional</small><input class="inp" id="u_note" maxlength="300" autocomplete="off"></label></div>
+ <div id="u_hist"><small style="color:var(--muted)">Carregando histórico…</small></div>
+ <p class="err" id="f_err" role="alert"></p><div class="foot"><span></span><span style="display:flex;gap:8px"><button type="button" class="btn-g" id="f_cancel">Cancelar</button><button type="submit" class="btn-y" id="f_save">Salvar contato</button></span></div>`;
+ const sync=()=>{$('u_lost_wrap').hidden=$('u_outcome').value!=='perdeu_interesse'};$('u_outcome').onchange=sync;sync();
+ $('f_cancel').onclick=()=>$('dlg').close();$('dlg').showModal();
+ CTX.client.rpc('boha_lead_followups_list',{p_appointment:r.id}).then(({data,error})=>{
+  if(!$('u_hist'))return;
+  $('u_hist').innerHTML=error||!data||!data.length?'<small style="color:var(--muted)">Sem contatos registrados ainda.</small>':
+   '<p style="font-weight:800;margin:6px 0 2px">Histórico</p>'+data.map(f=>`<small style="display:block;color:var(--muted)">${dm(fuDay(f.created_at))} · ${esc(CHANNELS[f.channel]||f.channel)} · ${esc(OUTCOMES[f.outcome]||f.outcome)}${f.note?' · '+esc(f.note):''}</small>`).join('');});
 }
 document.addEventListener('click',async e=>{
  const t=e.target;let b;
@@ -127,8 +173,9 @@ document.addEventListener('click',async e=>{
  if(t.closest('[data-today]')){S.month=today().slice(0,8)+'01';S.sel=today();await reload();return}
  if(b=t.closest('[data-who]')){S.who=b.dataset.who;render();return}
  if(b=t.closest('.day[data-day]')){S.sel=b.dataset.day;if(S.sel.slice(0,7)!==S.month.slice(0,7)){S.month=S.sel.slice(0,8)+'01';await reload()}else render();return}
- if(b=t.closest('[data-new]')){openForm(b.dataset.new);return}
- if(b=t.closest('[data-edit]')){const r=ROWS.find(x=>x.id===b.dataset.edit);if(r)openForm(null,r);return}
+ if(b=t.closest('[data-new]')){fuRow=null;openForm(b.dataset.new);return}
+ if(b=t.closest('[data-edit]')){const r=ROWS.find(x=>x.id===b.dataset.edit);if(r){fuRow=null;openForm(null,r)}return}
+ if(b=t.closest('[data-fu]')){const r=[...ROWS,...DUE].find(x=>x.id===b.dataset.fu);if(r)openFu(r);return}
  if(b=t.closest('[data-st]')){const r=ROWS.find(x=>x.id===b.dataset.id);if(r)await setStatus(r,b.dataset.st);return}
  if(b=t.closest('[data-del]')){const r=ROWS.find(x=>x.id===b.dataset.del);if(!r||!confirm(`Excluir o agendamento de ${r.name}?`))return;const {error}=await CTX.client.rpc('boha_ag_delete',{p_id:r.id});if(error){toast('Não foi possível excluir.');return}await reload();toast('Agendamento excluído.');return}
  if(t.closest('[data-mytag]')){const me=TEAM.find(x=>x.email===ME)||{email:ME,name:CTX.profile.name};RD.editTag(me,async()=>{await loadTeam();render()});return}
