@@ -76,5 +76,12 @@ function editTag(me,done){
   d.close();toast('Etiqueta salva.');done&&done()};
  d.showModal();setTimeout(()=>$('tg_label').focus(),30);
 }
-window.RD={CTX,$,esc,TZ,today,addDays,dowOf,dm,dmy,MNAME,WD,WDS,cap,UNITS,PALETTE,first,myUnits,tagOf,tagHTML,toast,parseInt0,digits,waLink,team,range,shift,rangeLabel,editTag};
+const ORIGINS={whatsapp:'WhatsApp',instagram:'Instagram',facebook:'Facebook',google:'Google',site:'Site',indicacao:'Indicação',passando_na_frente:'Passando na frente',wellhub_totalpass:'Wellhub/TotalPass',outro:'Outro'};
+const FUNNEL={novo:['Novo',''],em_contato:['Em contato','y'],agendado:['Agendado','y'],compareceu:['Compareceu','g'],proposta:['Proposta','y'],matriculado:['Matriculado','g'],perdido:['Perdido','r']};
+const LOST={preco:'Preço',distancia:'Distância',horario:'Horário',foi_para_concorrente:'Foi para concorrente',sem_resposta:'Sem resposta',outro:'Outro'};
+const CHANNELS={whatsapp:'WhatsApp',ligacao:'Ligação',presencial:'Presencial',instagram:'Instagram',email:'E-mail',outro:'Outro'};
+const OUTCOMES={respondeu:'Respondeu',sem_resposta:'Sem resposta',pediu_retorno:'Pediu retorno',agendou:'Agendou',compareceu:'Compareceu',proposta_enviada:'Proposta enviada',matriculou:'Matriculou',perdeu_interesse:'Perdeu o interesse'};
+const opts=(m,sel,blank)=> (blank?`<option value="">${blank}</option>`:'')+Object.entries(m).map(([k,v])=>`<option value="${k}"${k===sel?' selected':''}>${esc(Array.isArray(v)?v[0]:v)}</option>`).join('');
+const fuDay=ts=>ts?new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date(ts)):'';
+window.RD={CTX,$,esc,TZ,today,addDays,dowOf,dm,dmy,MNAME,WD,WDS,cap,UNITS,PALETTE,first,myUnits,tagOf,tagHTML,toast,parseInt0,digits,waLink,team,range,shift,rangeLabel,editTag,ORIGINS,FUNNEL,LOST,CHANNELS,OUTCOMES,opts,fuDay};
 })();

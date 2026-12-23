@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>BOHA · Central de agendamentos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="rd.css?v=20261239">
+<link rel="stylesheet" href="rd.css?v=20261246">
 <style>
 .ap{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;padding:10px 12px;display:grid;gap:5px}
 .ap .t{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ap .hr{font-family:Anton,Impact,sans-serif;font-size:22px;line-height:1}
@@ -11,21 +11,22 @@
 </style></head><body>
 <div class="page" id="page"><div class="state">Carregando…</div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="rd-common.js?v=20261239"></script>
+<script src="rd-common.js?v=20261246"></script>
 <script>
 'use strict';
-const {CTX,$,esc,today,addDays,dm,UNITS,tagOf,tagHTML,toast,waLink}=RD;
-let S={unit:null,kind:'day',d:today(),who:'all',st:'all'},ROWS=[],LATE=[],TEAM=[];
+const {CTX,$,esc,today,addDays,dm,UNITS,tagOf,tagHTML,toast,waLink,ORIGINS,FUNNEL,LOST,fuDay}=RD;
+let S={unit:null,kind:'day',d:today(),who:'all',st:'all'},ROWS=[],LATE=[],DUE=[],TEAM=[];
 const STAT={agendado:['Agendado','y'],compareceu:['Compareceu','g'],faltou:['Faltou','r'],cancelado:['Cancelado','']};
 const person=e=>TEAM.find(t=>t.email===e)||{email:e,name:''};
 const hm=t=>String(t).slice(0,5);
 async function loadTeam(){try{TEAM=await RD.team(S.unit)}catch{TEAM=[]}}
 async function load(){
  const r=RD.range(S.kind,S.d),t=today();
- const [a,b]=await Promise.all([
+ const [a,b,c]=await Promise.all([
   CTX.client.from('boha_ag_appointments').select('*').eq('unit',S.unit).gte('appt_date',r.a).lte('appt_date',r.b).order('appt_date').order('appt_time').limit(3000),
-  CTX.client.from('boha_ag_appointments').select('*').eq('unit',S.unit).eq('status','agendado').lt('appt_date',t).gte('appt_date',addDays(t,-30)).order('appt_date').order('appt_time').limit(500)]);
- if(a.error)throw a.error;if(b.error)throw b.error;ROWS=a.data||[];LATE=b.data||[];
+  CTX.client.from('boha_ag_appointments').select('*').eq('unit',S.unit).eq('status','agendado').lt('appt_date',t).gte('appt_date',addDays(t,-30)).order('appt_date').order('appt_time').limit(500),
+  CTX.client.from('boha_ag_appointments').select('*').eq('unit',S.unit).not('next_followup_at','is',null).not('funnel_status','in','(matriculado,perdido)').order('next_followup_at').limit(500)]);
+ if(a.error)throw a.error;if(b.error)throw b.error;ROWS=a.data||[];LATE=b.data||[];DUE=c.error?[]:(c.data||[]);
 }
 async function reload(){try{await load();render()}catch{$('page').innerHTML='<div class="state">Não foi possível carregar. Atualize a página.</div>'}}
 const rate=(c,f)=>c+f?Math.round(c/(c+f)*100)+'%':'—';
@@ -54,8 +55,9 @@ function perPerson(){
 }
 function apCard(r,showDay){
  const p=person(r.consultant_email),c=tagOf({...p,name:p.name||r.consultant_name}).color,st=STAT[r.status]||STAT.agendado;
- return `<article class="ap" style="--c:${esc(c)}"><div class="t"><span class="hr">${showDay?dm(r.appt_date)+' · ':''}${hm(r.appt_time)}</span><span class="nm">${esc(r.name)}</span>${tagHTML({...p,name:p.name||r.consultant_name})}<span class="pill ${st[1]}">${st[0]}</span></div>
- <small>${waLink(r.phone)?`<a href="${esc(waLink(r.phone))}" target="_blank" rel="noopener" style="color:var(--y)">${esc(r.phone)}</a>`:esc(r.phone)}${r.note?' · '+esc(r.note):''}</small>
+ const fn=FUNNEL[r.funnel_status]||FUNNEL.novo;
+ return `<article class="ap" style="--c:${esc(c)}"><div class="t"><span class="hr">${showDay?dm(r.appt_date)+' · ':''}${hm(r.appt_time)}</span><span class="nm">${esc(r.name)}</span>${tagHTML({...p,name:p.name||r.consultant_name})}<span class="pill ${st[1]}">${st[0]}</span><span class="pill ${fn[1]}">${fn[0]}</span>${r.origin?`<span class="pill">${esc(ORIGINS[r.origin]||r.origin)}</span>`:''}</div>
+ <small>${waLink(r.phone)?`<a href="${esc(waLink(r.phone))}" target="_blank" rel="noopener" style="color:var(--y)">${esc(r.phone)}</a>`:esc(r.phone)}${r.note?' · '+esc(r.note):''}${r.next_followup_at&&!['matriculado','perdido'].includes(r.funnel_status)?' · retorno '+dm(fuDay(r.next_followup_at)):''}</small>
  <div class="st"><button class="btn-g sm" data-st="compareceu" data-id="${r.id}">Compareceu</button><button class="btn-g sm" data-st="faltou" data-id="${r.id}">Faltou</button><button class="btn-g sm" data-st="cancelado" data-id="${r.id}">Cancelar</button>${r.status!=='agendado'?`<button class="btn-g sm" data-st="agendado" data-id="${r.id}">Reabrir</button>`:''}</div></article>`;
 }
 function latePanel(){
@@ -71,9 +73,24 @@ function listPanel(){
  <div class="seg" style="margin-top:8px" role="group" aria-label="Consultora">${whoTabs}</div>
  ${days.map(d=>`<div class="dayh">${RD.cap(RD.WD[RD.dowOf(d)])}, ${dm(d)}${d===today()?' · hoje':''}</div><div class="items" style="margin-top:0">${rows.filter(r=>r.appt_date===d).map(r=>apCard(r,false)).join('')}</div>`).join('')||'<div class="empty">Nenhum agendamento neste filtro.</div>'}</section>`;
 }
-function render(){$('page').innerHTML=head()+stats()+latePanel()+perPerson()+listPanel()}
+function funnelPanel(){
+ const t=today(),due=DUE.filter(r=>fuDay(r.next_followup_at)<=t),late=due.filter(r=>fuDay(r.next_followup_at)<t);
+ const byF={};ROWS.forEach(r=>byF[r.funnel_status]=(byF[r.funnel_status]||0)+1);
+ const byO={};ROWS.forEach(r=>{const k=r.origin||'nao_informado';const o=byO[k]=byO[k]||{tot:0,comp:0,mat:0};o.tot++;if(['compareceu','proposta','matriculado'].includes(r.funnel_status))o.comp++;if(r.funnel_status==='matriculado')o.mat++});
+ const byL={};ROWS.filter(r=>r.funnel_status==='perdido').forEach(r=>byL[r.lost_reason||'outro']=(byL[r.lost_reason||'outro']||0)+1);
+ const byC={};late.forEach(r=>byC[r.consultant_email]=(byC[r.consultant_email]||0)+1);
+ const line=(l,v)=>`<div class="rk"><div>${l}</div><div class="val"><b>${v}</b></div></div>`;
+ return `<section class="panel"><div class="ph"><div><h2 class="display">Funil e origem</h2><p>Etapas dos leads do período, conversão por origem e follow-ups vencidos (${late.length} vencido${late.length===1?'':'s'}, ${due.length-late.length} para hoje).</p></div></div>
+ <div class="rank">${Object.entries(FUNNEL).map(([k,v])=>line(v[0],byF[k]||0)).join('')}</div>
+ <p class="dayh">Origem × conversão no período</p><div class="rank">${Object.entries(byO).sort((a,b)=>b[1].tot-a[1].tot).map(([k,o])=>line(`${esc(ORIGINS[k]||'Não informado')} <small style="color:var(--muted)">${o.comp} compareceu · ${o.mat} matriculou</small>`,o.tot)).join('')||'<div class="empty">Sem leads no período.</div>'}</div>
+ ${Object.keys(byL).length?`<p class="dayh">Motivos de perda</p><div class="rank">${Object.entries(byL).sort((a,b)=>b[1]-a[1]).map(([k,v])=>line(esc(LOST[k]||k),v)).join('')}</div>`:''}
+ ${late.length?`<p class="dayh">Follow-ups vencidos por consultora</p><div class="rank">${Object.entries(byC).sort((a,b)=>b[1]-a[1]).map(([e,v])=>line(tagHTML({...person(e),name:person(e).name||''}),v)).join('')}</div><div class="items">${late.map(r=>apCard(r,true)).join('')}</div>`:''}
+ </section>`;
+}
+function render(){$('page').innerHTML=head()+stats()+funnelPanel()+latePanel()+perPerson()+listPanel()}
 async function setStatus(r,st){
- const p={id:r.id,appt_date:r.appt_date,appt_time:hm(r.appt_time),name:r.name,phone:r.phone,consultant_email:r.consultant_email,note:r.note,status:st};
+ const funnel=st==='compareceu'&&!['proposta','matriculado'].includes(r.funnel_status)?'compareceu':st==='faltou'&&!['matriculado','perdido'].includes(r.funnel_status)?'em_contato':r.funnel_status;
+ const p={id:r.id,appt_date:r.appt_date,appt_time:hm(r.appt_time),name:r.name,phone:r.phone,consultant_email:r.consultant_email,note:r.note,status:st,origin:r.origin,origin_detail:r.origin_detail,funnel_status:funnel,lost_reason:r.lost_reason,next_followup_at:r.next_followup_at};
  const {error}=await CTX.client.rpc('boha_ag_save',{p});if(error){toast('Não foi possível atualizar.');return}await reload();
 }
 document.addEventListener('click',async e=>{
@@ -84,7 +101,7 @@ document.addEventListener('click',async e=>{
  if(t.closest('[data-today]')){S.d=today();await reload();return}
  if(b=t.closest('[data-who]')){S.who=b.dataset.who;render();return}
  if(b=t.closest('[data-st-f]')){S.st=b.dataset.stF;render();return}
- if(b=t.closest('[data-st]')){const r=[...ROWS,...LATE].find(x=>x.id===b.dataset.id);if(r)await setStatus(r,b.dataset.st);return}
+ if(b=t.closest('[data-st]')){const r=[...ROWS,...LATE,...DUE].find(x=>x.id===b.dataset.id);if(r)await setStatus(r,b.dataset.st);return}
 });
 window.bohaReload=()=>reload();
 (async()=>{
